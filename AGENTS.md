@@ -20,7 +20,7 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
 
 ## Rules
 
-- **Trace work to the spec.** Every change serves a requirement (`R1`..`R13`, `G1`, `G2`) of `SPEC.md`. Name it in the commit body and the PR. Work that serves none is out of scope: stop and say so.
+- **Trace work to the spec.** Every change serves a requirement (`R1`..`R14`, `G1`, `G2`) of `SPEC.md`. Name it in the commit body and the PR. Work that serves none is out of scope: stop and say so.
 - **G1: never talk to a radio.** No code opens a serial port, a USB device or a radio tool's write command. External tools are called only to export, import, convert or check files.
 - **G2: data policy.**
   - This repository is public. The owner's real data (own lists, overrides, `fleet.yaml`, qdmr bases, home locator, DMR ID) lives in their private data repository (R13), never here. Example data in `examples/` is synthetic.
@@ -29,7 +29,8 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
     - radio images (`.img`, `.rdt`, `.FT3185`, `.FTX-1`, `.ft5d`);
     - build output;
     - secrets;
-    - real codeplug exports.
+    - real codeplug exports;
+    - the radioid.net snapshot or any real DMR ID list.
   - Tests use synthetic data only. Never print keys, passwords, serial numbers or MAC addresses.
 - **External tools behind adapters.** qdmr/dmrconf, jayt and the owner's private Hytera tool are external CLIs. Each one is called through one adapter class with a fake for tests. Do not copy code from those repositories. A missing feature in a tool is reported, not patched here.
 - **Public repository.** Never name the owner's private repositories (jayt is the exception) and never write a local path, in code, commits, PRs or docs. A private tool is named by its role, for example "the Hytera tool"; its paths and command lines live in the data-root `fleet.yaml`.
