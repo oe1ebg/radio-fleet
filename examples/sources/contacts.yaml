@@ -1,0 +1,10 @@
+# The owner's DMR contacts (R14). A profile with `contacts` in fleet.yaml gets these first,
+# then the radioid.net users of its countries, up to its limit.
+#
+# An entry has an id, a callsign or both, and an optional name (default: the callsign).
+# A callsign alone gives every ID the radioid.net snapshot has for it; a callsign the
+# snapshot does not have is an error. An entry with an id needs no snapshot row.
+# Synthetic data: the real list is in the owner's private data repository.
+contacts:
+  - {callsign: XX9ABC}
+  - {id: 9990999, name: XX9ZZ Club}

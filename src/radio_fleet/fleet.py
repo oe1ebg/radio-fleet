@@ -74,6 +74,8 @@ _POWER_VALUES: Mapping[Renderer, _PowerValues] = {
     ),
 }
 _WATTS_RENDERERS = frozenset({Renderer.CHIRP})
+CONTACT_RENDERERS = frozenset({Renderer.QDMR, Renderer.HYTERA})
+"""The renderers that write DMR private-call contacts (R14)."""
 _SCAN_RENDERERS = frozenset({Renderer.QDMR, Renderer.CHIRP})
 
 
@@ -164,6 +166,15 @@ class GroupRule:
 
 
 @dataclass(frozen=True, slots=True)
+class ContactRule:
+    """The DMR contacts a radio gets (R14): the owner's contact list, then the IDs of `countries` in ID order,
+    `limit` contacts in all."""
+
+    countries: tuple[str, ...]
+    limit: int
+
+
+@dataclass(frozen=True, slots=True)
 class Radio:
     id: str
     place: str
@@ -190,6 +201,8 @@ class Radio:
     """The tuning step of a channel that sets none; only the chirp renderer writes it."""
     equipment_dir: Path
     """The radio's directory in the fleet's equipment directory, relative to it."""
+    contacts: ContactRule | None = None
+    """None for a radio without DMR contacts."""
 
     def template_for(self, callsign: str | None) -> str | None:
         keys = [key for key in self.dmr_templates if callsign is not None and callsign.startswith(key)]
@@ -220,6 +233,15 @@ class Fleet:
     jayt: Tool | None = None
     hytera: Commands | None = None
     equipment: Path | None = None
+
+    @property
+    def contact_countries(self) -> frozenset[str]:
+        """The countries of every profile's contacts."""
+        return frozenset(c for radio in self.radios.values() if radio.contacts for c in radio.contacts.countries)
+
+    @property
+    def wants_contacts(self) -> bool:
+        return any(radio.contacts is not None for radio in self.radios.values())
 
     def check_references(self, sources: Sources) -> None:
         """Every file a profile names must exist: its own lists, its DMR template's file, its base and its
@@ -305,6 +327,7 @@ def _radio(radio_id: str, node: Node, data_root: Path) -> Radio:
             "naming",
             "step",
             "equipment_dir",
+            "contacts",
         ],
     )
     capability = _capability(fields["capability"])
@@ -320,6 +343,8 @@ def _radio(radio_id: str, node: Node, data_root: Path) -> Radio:
         raise fields["scan_lists"].error("only the qdmr and chirp renderers take scan lists")
     if renderer is not Renderer.CHIRP and "step" in fields:
         raise fields["step"].error("only the chirp renderer takes a tuning step")
+    if renderer not in CONTACT_RENDERERS and "contacts" in fields:
+        raise fields["contacts"].error("only the qdmr and hytera renderers take DMR contacts")
     rules = {
         key: tuple(_group_rule(item, capability, renderer) for item in fields[key].items()) if key in fields else ()
         for key in ("zones", "scan_lists")
@@ -349,7 +374,14 @@ def _radio(radio_id: str, node: Node, data_root: Path) -> Radio:
         name_replacements=replacements,
         step_hz=tuning_step(fields["step"]) if "step" in fields else DEFAULT_TUNING_STEP_HZ,
         equipment_dir=_equipment_dir(fields["equipment_dir"]) if "equipment_dir" in fields else Path(radio_id),
+        contacts=_contact_rule(fields["contacts"]) if "contacts" in fields else None,
     )
+
+
+def _contact_rule(node: Node) -> ContactRule:
+    fields = node.fields(["limit"], ["countries"])
+    countries = fields["countries"].texts() if "countries" in fields else ()
+    return ContactRule(countries, fields["limit"].integer(1, 1_000_000))
 
 
 def _equipment_dir(node: Node) -> Path:

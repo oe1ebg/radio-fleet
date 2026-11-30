@@ -70,6 +70,8 @@ def _section(radio: Radio, build: BuildRecord | None, applied: Applied | None) -
     lines += _list("Overrides", list(build.overrides))
     lines += _list("Overrides that match nothing", list(build.unmatched_overrides))
     lines += _list("Power set to the nearest value", list(build.power_notes))
+    if build.contacts is not None:
+        lines += ["", "### DMR contacts", "", build.contacts]
     return "\n".join([*lines, ""])
 
 

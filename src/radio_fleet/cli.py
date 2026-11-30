@@ -8,13 +8,14 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from radio_fleet import __version__, build, changes, fleet, publish, snapshot, sources
+from radio_fleet import __version__, build, changes, fleet, publish, radioid, snapshot, sources
 from radio_fleet.config import ConfigError
 from radio_fleet.dmrconf import Dmrconf, DmrconfCli
 from radio_fleet.hytera_tool import HyteraCli, HyteraTool
 from radio_fleet.jayt import Jayt, JaytCli
 from radio_fleet.mcp import Fetcher, FetchError, McpCli
 from radio_fleet.model import Channel
+from radio_fleet.radioid import Downloader, DownloadError, RadioidHttp
 from radio_fleet.record import override_text, tone, unmatched_text
 from radio_fleet.selection import Selection, mhz, select
 
@@ -26,6 +27,7 @@ def main(
     jayt: Jayt | None = None,
     hytera: HyteraTool | None = None,
     today: date | None = None,
+    radioid_dump: Downloader | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(
         prog="fleet", description="Build CPS files for every radio from one channel source."
@@ -55,7 +57,14 @@ def main(
         action="append",
         dest="sources",
         metavar="SOURCE",
-        help="MCP source to fetch (repeatable; default: the sources of the fleet file)",
+        help="MCP source to fetch (repeatable; default: the sources of the fleet file, and the radioid.net user"
+        " dump when a profile has DMR contacts)",
+    )
+    fetch.add_argument(
+        "--sources",
+        dest="sources_dir",
+        type=Path,
+        help="the owner's sources, for contacts.yaml (default: DATA/sources)",
     )
     fetch.add_argument("--offline", action="store_true", help="read the existing snapshots instead of the network")
 
@@ -91,8 +100,14 @@ def main(
             )
         snapshots_dir = args.snapshots or data_root / "snapshots"
         if args.command == "fetch":
-            names = args.sources or list(fleet.load(fleet_file, data_root).sources)
-            return _fetch(names, snapshots_dir, args.offline, fetcher or McpCli())
+            if args.sources:
+                return _fetch(args.sources, snapshots_dir, args.offline, fetcher or McpCli())
+            the_fleet = fleet.load(fleet_file, data_root)
+            status = _fetch(list(the_fleet.sources), snapshots_dir, args.offline, fetcher or McpCli())
+            if the_fleet.wants_contacts:
+                sources_dir = args.sources_dir or data_root / "sources"
+                status |= _fetch_radioid(the_fleet, sources_dir, snapshots_dir, args.offline, radioid_dump)
+            return status
         the_fleet = fleet.load(fleet_file, data_root)
         selection, own = _selection(the_fleet, args.sources or data_root / "sources", snapshots_dir, args.radio)
         if args.command == "select":
@@ -147,6 +162,35 @@ def _fetch(names: list[str], snapshots_dir: Path, offline: bool, fetcher: Fetche
     return 1 if failed else 0
 
 
+def _fetch_radioid(
+    the_fleet: fleet.Fleet, sources_dir: Path, snapshots_dir: Path, offline: bool, dump: Downloader | None
+) -> int:
+    """Snapshot the radioid.net users of the profiles' countries and of the owner's contact list (R14)."""
+    path = radioid.path_for(snapshots_dir)
+    try:
+        if not offline:
+            entries = sources.load(sources_dir).contacts
+            text = radioid.normalize(
+                (dump or RadioidHttp()).download(),
+                the_fleet.contact_countries,
+                {entry.id for entry in entries if entry.id is not None},
+                {entry.callsign for entry in entries if entry.callsign is not None},
+            )
+            radioid.write(snapshots_dir, text)
+        users = radioid.read(path)
+    except FileNotFoundError:
+        print(f"fleet fetch: no radioid.net snapshot at {path}", file=sys.stderr)
+        return 1
+    except (DownloadError, snapshot.SnapshotError, ConfigError) as error:
+        print(f"fleet fetch: {error}", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"fleet fetch: {radioid.SNAPSHOT!r}: {error}", file=sys.stderr)
+        return 1
+    print(f"{radioid.SNAPSHOT}: {len(users)} users in {path}")
+    return 0
+
+
 def _write_changes(the_fleet: fleet.Fleet, build_dir: Path, applied_file: Path) -> bool:
     """Rewrite CHANGES.md; a failure is reported on its own and never hides the command's result."""
     try:
@@ -186,7 +230,13 @@ def _selection(
         if not path.exists():
             raise snapshot.SnapshotError(f"no snapshot for {source!r} at {path}; run `fleet fetch`")
         upstream.extend(snapshot.read(path))
-    return select(radio, upstream, own), own
+    users: tuple[radioid.User, ...] = ()
+    if radio.contacts is not None:
+        path = radioid.path_for(snapshots_dir)
+        if not path.exists():
+            raise snapshot.SnapshotError(f"no radioid.net snapshot at {path}; run `fleet fetch`")
+        users = radioid.read(path)
+    return select(radio, upstream, own, users), own
 
 
 def _radio(the_fleet: fleet.Fleet, radio_id: str) -> fleet.Radio:
@@ -220,6 +270,8 @@ def _print(selection: Selection) -> None:
     print(f"power set to the nearest value: {len(selection.power_notes)}")
     for note in selection.power_notes:
         print(f"  {note}")
+    if selection.contacts is not None:
+        print(f"DMR contacts: {selection.contacts.summary()}")
 
 
 def _describe(channel: Channel) -> str:

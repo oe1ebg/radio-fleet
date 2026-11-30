@@ -39,6 +39,11 @@
 #   replace rewrites every name.
 # ft5d: zones become the ADMS banks 1 to 24, in order. MCP's FT5D output carries no
 #   DCS, so a DCS channel fails the build; this example region excludes XX1CC.
+# contacts: qdmr and hytera only, the DMR private-call contacts (R14): the owner's
+#   sources/contacts.yaml first, then the radioid.net users of countries in ID order,
+#   limit contacts in all. `fleet fetch` writes snapshots/radioid-users.csv with the
+#   countries of every profile; it holds real persons' data, so the owner's snapshot
+#   stays in their private data repository. The snapshot here is synthetic.
 # tools.jayt: the jayt executable (relative to the data root, or absolute) and the
 #   commit it was built from; the jayt renderer needs it. The path here is a placeholder.
 #   A jayt radio's base is its radio file (an FT-3185 image), which never enters a
@@ -99,6 +104,7 @@ radios:
       - {name: DMR, mode: DMR, base_channel: Hotspot}
     power: High
     naming: {replace: {" TS1 ": " 1 ", " TS2 ": " 2 "}}
+    contacts: {countries: [Austria], limit: 5}
 
   d168uv:
     model: AnyTone D168UV
@@ -235,6 +241,7 @@ radios:
       - {name: DMR, mode: DMR}
       - {name: FM, mode: FM}
     power: High
+    contacts: {limit: 3}
 
   hm785:
     model: Hytera HM785

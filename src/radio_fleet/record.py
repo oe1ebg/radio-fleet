@@ -60,6 +60,8 @@ class BuildRecord:
     overrides: tuple[str, ...]
     unmatched_overrides: tuple[str, ...]
     power_notes: tuple[str, ...] = ()
+    contacts: str | None = None
+    """The summary of the radio's DMR contacts (R14); None for a radio without."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,13 +111,15 @@ def _value(value: object, key: str) -> str:
 
 
 def write_build(selection: Selection, directory: Path) -> None:
-    document = {
+    document: dict[str, object] = {
         "channels": [channel_record(channel) for channel in selection.channels],
         "drops": [{"name": drop.name, "reason": drop.reason} for drop in selection.drops],
         "overrides": [override_text(applied) for applied in selection.overrides],
         "unmatched_overrides": [unmatched_text(override) for override in selection.unmatched_overrides],
         "power_notes": list(selection.power_notes),
     }
+    if selection.contacts is not None:
+        document["contacts"] = selection.contacts.summary()
     directory.mkdir(parents=True, exist_ok=True)
     (directory / RECORD).write_text(_dump(document), encoding="utf-8")
 
@@ -125,13 +129,18 @@ def read_build(directory: Path) -> BuildRecord | None:
     path = directory / RECORD
     if not path.is_file():
         return None
-    fields = config.load(path).fields(["channels", "drops", "overrides"], ["unmatched_overrides", "power_notes"])
+    fields = config.load(path).fields(
+        ["channels", "drops", "overrides"], ["unmatched_overrides", "power_notes", "contacts"]
+    )
     drops = []
     for item in fields["drops"].items():
         drop = item.fields(["name", "reason"])
         drops.append(Drop(drop["name"].text(), drop["reason"].text()))
     unmatched, notes = (fields[key].texts() if key in fields else () for key in ("unmatched_overrides", "power_notes"))
-    return BuildRecord(_channels(fields["channels"]), tuple(drops), fields["overrides"].texts(), unmatched, notes)
+    contacts = fields["contacts"].text() if "contacts" in fields else None
+    return BuildRecord(
+        _channels(fields["channels"]), tuple(drops), fields["overrides"].texts(), unmatched, notes, contacts
+    )
 
 
 def load_applied(path: Path) -> dict[str, Applied]:

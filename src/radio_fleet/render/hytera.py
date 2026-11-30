@@ -5,7 +5,8 @@ other value of the export as it is. Each build starts from a fresh export of the
 earlier build is in the document. A record is found by its name in its table: a base record with the name
 of a generated one is edited in place and keeps its other settings; any other name is added as a new
 record (an entry without `index`, which the import builds from the factory image's defaults). A talkgroup
-reuses a base group call contact with its number. The import refuses what the file cannot hold, such as a
+reuses a base group call contact with its number, and a DMR contact of the selection (R14) a base private
+call contact with its number. The import refuses what the file cannot hold, such as a
 name longer than 16 characters or a table beyond its capacity, and names the path.
 """
 
@@ -67,6 +68,8 @@ class _Editor:
         for zone in selection.zones:
             members = dict.fromkeys((kinds[channel], channel.name) for channel in zone.channels)
             self._zone(zone.name, list(members))
+        for contact in selection.contacts.contacts if selection.contacts else ():
+            self._call("private", contact.number, contact.name)
 
     def _entry(self, table: str, name: str) -> Entry:
         entries = self._tables[table]
@@ -102,15 +105,18 @@ class _Editor:
         _refer(references, "rx_group_list", group)
 
     def _contact(self, talkgroup: str) -> str:
-        number = self._sources.talkgroups[talkgroup]
+        return self._call("group", self._sources.talkgroups[talkgroup], talkgroup)
+
+    def _call(self, call_type: str, number: int, name: str) -> str:
+        """The name of the contact of a call type and number: a base contact, else a new one named `name`."""
         contacts = self._tables["contacts"]
         for entry in contacts:
-            if entry.get("call_type") == "group" and entry.get("dmr_id") == number:
+            if entry.get("call_type") == call_type and entry.get("dmr_id") == number:
                 return str(entry["name"])
-        if any(entry.get("name") == talkgroup for entry in contacts):
-            raise RenderError(f"contact {talkgroup!r} of the base is not the group call {number}")
-        contacts.append({"name": talkgroup, "call_type": "group", "dmr_id": number})
-        return talkgroup
+        if any(entry.get("name") == name for entry in contacts):
+            raise RenderError(f"contact {name!r} of the base is not the {call_type} call {number}")
+        contacts.append({"name": name, "call_type": call_type, "dmr_id": number})
+        return name
 
     def _rx_group(self, name: str) -> str:
         contacts = [self._contact(talkgroup) for talkgroup in self._sources.rx_group_lists[name]]
