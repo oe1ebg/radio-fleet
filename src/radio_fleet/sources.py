@@ -1,4 +1,5 @@
-"""The owner's sources (R3): own lists, talkgroups, overrides of upstream channels and DMR templates.
+"""The owner's sources (R3, R14): own lists, talkgroups, overrides of upstream channels, DMR templates and the
+owner's DMR contacts.
 
 Frequencies are written in MHz and bandwidth in kHz, as in the upstream lists; everything else uses the
 names of the channel model.
@@ -127,6 +128,16 @@ class TemplateChannel:
 
 
 @dataclass(frozen=True, slots=True)
+class ContactEntry:
+    """One entry of the owner's contact list: a DMR ID, a callsign, or both, and an optional name."""
+
+    id: int | None
+    callsign: str | None
+    name: str | None
+    place: str
+
+
+@dataclass(frozen=True, slots=True)
 class Sources:
     directory: Path
     talkgroups: Mapping[str, int]
@@ -134,12 +145,15 @@ class Sources:
     own_lists: Mapping[str, OwnList]
     overrides: tuple[Override, ...]
     dmr_templates: Mapping[str, tuple[TemplateChannel, ...]]
+    networks: Mapping[str, str] = dataclasses.field(default_factory=dict)
+    """The network of each talkgroup that has one, by talkgroup name."""
+    contacts: tuple[ContactEntry, ...] = ()
 
 
 def load(sources_dir: Path) -> Sources:
     """Read `sources/`; a missing file reads as empty. A profile that names what is missing is refused
     by `Fleet.check_references`."""
-    talkgroups, rx_group_lists = _talkgroups(_load(sources_dir / "talkgroups.yaml"))
+    talkgroups, networks, rx_group_lists = _talkgroups(_load(sources_dir / "talkgroups.yaml"))
     names = _Names(talkgroups, rx_group_lists)
     return Sources(
         directory=sources_dir,
@@ -147,8 +161,14 @@ def load(sources_dir: Path) -> Sources:
         rx_group_lists=rx_group_lists,
         own_lists=_own_lists(sorted((sources_dir / "own").glob("*.yaml")), names),
         overrides=_overrides(_load(sources_dir / "overrides.yaml"), names),
-        dmr_templates=_dmr_templates(_load(dmr_templates_path(sources_dir)), names),
+        dmr_templates=_dmr_templates(_load(dmr_templates_path(sources_dir)), names, networks, rx_group_lists),
+        networks=networks,
+        contacts=_contacts(_load(contacts_path(sources_dir))),
     )
+
+
+def contacts_path(sources_dir: Path) -> Path:
+    return sources_dir / "contacts.yaml"
 
 
 def own_list_path(sources_dir: Path, name: str) -> Path:
@@ -232,17 +252,47 @@ class _Names:
         return name
 
 
-def _talkgroups(root: Node) -> tuple[dict[str, int], dict[str, tuple[str, ...]]]:
-    fields = root.fields((), ["talkgroups", "rx_group_lists"])
-    talkgroups = {
-        name: node.integer(1, 16_777_215) for name, node in fields.get("talkgroups", _EMPTY).entries().items()
-    }
+_MAX_DMR_ID = 16_777_215
+
+
+def _talkgroups(root: Node) -> tuple[dict[str, int], dict[str, str], dict[str, tuple[str, ...]]]:
+    """`talkgroups` have no network; `networks` maps each network to its talkgroups. A name is defined once."""
+    fields = root.fields((), ["talkgroups", "networks", "rx_group_lists"])
+    talkgroups: dict[str, int] = {}
+    networks: dict[str, str] = {}
+    groups: list[tuple[str | None, Node]] = [(None, fields.get("talkgroups", _EMPTY))]
+    groups += fields.get("networks", _EMPTY).entries().items()
+    for network, group in groups:
+        for name, node in group.entries().items():
+            if name in talkgroups:
+                where = f"the network {networks[name]!r}" if name in networks else "talkgroups"
+                raise node.error(f"talkgroup {name!r} is defined in {where} already")
+            talkgroups[name] = node.integer(1, _MAX_DMR_ID)
+            if network is not None:
+                networks[name] = network
     names = _Names(talkgroups, {})
     rx_group_lists = {
         name: tuple(names.talkgroup(item) for item in node.items())
         for name, node in fields.get("rx_group_lists", _EMPTY).entries().items()
     }
-    return talkgroups, rx_group_lists
+    return talkgroups, networks, rx_group_lists
+
+
+def _contacts(root: Node) -> tuple[ContactEntry, ...]:
+    entries = []
+    for node in root.fields((), ["contacts"]).get("contacts", _EMPTY).items():
+        fields = node.fields((), ["id", "callsign", "name"])
+        if "id" not in fields and "callsign" not in fields:
+            raise node.error("a contact has an id, a callsign or both")
+        entries.append(
+            ContactEntry(
+                id=fields["id"].integer(1, _MAX_DMR_ID) if "id" in fields else None,
+                callsign=fields["callsign"].text().upper() if "callsign" in fields else None,
+                name=fields["name"].text() if "name" in fields else None,
+                place=f"{node.file}: {node.path}",
+            )
+        )
+    return tuple(entries)
 
 
 def _own_lists(paths: Iterable[Path], names: _Names) -> dict[str, OwnList]:
@@ -302,9 +352,23 @@ def _one_or_more(node: Node) -> tuple[str, ...]:
     return (node.text(),) if isinstance(node.value, str) else node.texts()
 
 
-def _dmr_templates(root: Node, names: _Names) -> dict[str, tuple[TemplateChannel, ...]]:
-    templates = root.fields((), ["templates"]).get("templates", _EMPTY).entries()
-    return {name: tuple(_template_channel(item, names) for item in node.items()) for name, node in templates.items()}
+def _dmr_templates(
+    root: Node, names: _Names, networks: Mapping[str, str], rx_group_lists: Mapping[str, tuple[str, ...]]
+) -> dict[str, tuple[TemplateChannel, ...]]:
+    """A template uses the talkgroups of one network at most; talkgroups without a network go with any."""
+    templates: dict[str, tuple[TemplateChannel, ...]] = {}
+    for name, node in root.fields((), ["templates"]).get("templates", _EMPTY).entries().items():
+        entries = tuple(_template_channel(item, names) for item in node.items())
+        used = {
+            talkgroup
+            for entry in entries
+            for talkgroup in (entry.tx_talkgroup, *rx_group_lists.get(entry.rx_group_list or "", ()))
+        }
+        found = sorted({networks[talkgroup] for talkgroup in used if talkgroup in networks})
+        if len(found) > 1:
+            raise node.error(f"a template uses the talkgroups of one network, not of {' and '.join(found)}")
+        templates[name] = entries
+    return templates
 
 
 def _template_channel(node: Node, names: _Names) -> TemplateChannel:

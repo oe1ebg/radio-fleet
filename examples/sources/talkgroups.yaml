@@ -1,9 +1,30 @@
 # Talkgroups (name: number) and RX group lists (name: [talkgroup, ...]), defined once for every
 # radio. Own lists and DMR templates refer to them by name.
+#
+# talkgroups: talkgroups of no network, such as a simplex talkgroup.
+# networks: the talkgroups of each DMR network. A name is defined once, across all networks,
+#   so give the talkgroups of a second network their own names. A DMR template uses the
+#   talkgroups of one network; dmr_templates in fleet.yaml gives each repeater the template
+#   of its network.
+#
+# The networks list well-known talkgroups as a starting point to copy. Check the numbers
+# against the network's current list before you use them.
 talkgroups:
-  TG9: 9
-  TG91: 91
   TG99: 99
-  TG232: 232
+networks:
+  brandmeister:
+    TG9: 9          # local: this repeater only
+    TG91: 91        # world wide
+    TG92: 92        # Europe
+    TG232: 232      # Austria
+    TG2321: 2321    # Vienna
+    TG2323: 2323    # Lower Austria
+    TG2325: 2325    # Upper Austria
+    TG2326: 2326    # Styria
+  ipsc2:
+    IPSC2 TG8: 8      # regional
+    IPSC2 TG9: 9      # local
+    IPSC2 TG232: 232  # Austria
 rx_group_lists:
   Austria: [TG232, TG9]
+  IPSC2 Austria: [IPSC2 TG232, IPSC2 TG9]
