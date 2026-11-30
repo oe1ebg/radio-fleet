@@ -3,7 +3,8 @@
 Everything of the base stays: settings, radio IDs, positioning, roaming and every hand-made object.
 Generated contacts, group lists, channels, zones and scan lists carry ids that start with `gen_`, so a
 rebuild first removes the generated objects of the base and then adds the new ones. Generated zones and
-scan lists can take hand-made channels of the base by name.
+scan lists can take hand-made channels of the base by name. A talkgroup reuses a hand-made group call with
+its number, and a DMR contact of the selection (R14) a hand-made private call with its number.
 """
 
 from __future__ import annotations
@@ -111,7 +112,9 @@ class _Generator:
     ) -> None:
         self._selection = selection
         self._sources = sources
-        self._existing = _group_call_ids(contacts)
+        contacts = list(contacts)
+        self._existing = _call_ids(contacts, "GroupCall")
+        self._existing_private = _call_ids(contacts, "PrivateCall")
         self._hand_made = _channel_ids(channels)
         self._contacts: dict[int, dict[str, Any]] = {}
         self._group_lists: dict[str, dict[str, Any]] = {}
@@ -138,8 +141,19 @@ class _Generator:
             self._channel(channel, channel_id, scan_list_ids.get(channel))
             for channel, channel_id in channel_ids.items()
         ]
+        private = [
+            {
+                "id": f"{PREFIX}pc{contact.number}",
+                "name": contact.name,
+                "ring": False,
+                "type": "PrivateCall",
+                "number": contact.number,
+            }
+            for contact in (self._selection.contacts.contacts if self._selection.contacts else ())
+            if contact.number not in self._existing_private
+        ]
         return {
-            "contacts": [{"dmr": contact} for contact in self._contacts.values()],
+            "contacts": [{"dmr": contact} for contact in [*self._contacts.values(), *private]],
             "groupLists": list(self._group_lists.values()),
             "channels": channels,
             "zones": zones,
@@ -207,12 +221,12 @@ class _Generator:
         return str(self._group_lists[name]["id"])
 
 
-def _group_call_ids(contacts: Iterable[object]) -> Mapping[int, str]:
-    """The hand-made group call contacts by number; the first one of a number is reused."""
+def _call_ids(contacts: Iterable[object], call_type: str) -> Mapping[int, str]:
+    """The hand-made contacts of a call type by number; the first one of a number is reused."""
     ids: dict[int, str] = {}
     for item in contacts:
         contact = item.get("dmr") if isinstance(item, dict) else None
-        if not isinstance(contact, dict) or contact.get("type") != "GroupCall":
+        if not isinstance(contact, dict) or contact.get("type") != call_type:
             continue
         number, contact_id = str(contact.get("number", "")), contact.get("id")
         if number.isdigit() and isinstance(contact_id, str):

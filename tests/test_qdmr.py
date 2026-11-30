@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from radio_fleet import fleet, snapshot, sources
+from radio_fleet import fleet, radioid, snapshot, sources
 from radio_fleet.model import Channel, Ctcss, Dcs, Mode
 from radio_fleet.render import qdmr
 from radio_fleet.selection import Group, Selection, select
@@ -43,7 +43,8 @@ def example_selection(radio_id: str = "d878uv2plus") -> tuple[Selection, sources
     own = sources.load(EXAMPLES / "sources")
     radio = fleet.load(EXAMPLES / "fleet.yaml", EXAMPLES).radios[radio_id]
     upstream = snapshot.read(snapshot.path_for(EXAMPLES / "snapshots", "oevsv-repeater-db"))
-    return select(radio, upstream, own), own
+    users = radioid.read(radioid.path_for(EXAMPLES / "snapshots"))
+    return select(radio, upstream, own, users), own
 
 
 def items(document: object, key: str) -> list[Any]:
@@ -89,7 +90,8 @@ def test_a_rebuild_replaces_exactly_the_generated_objects() -> None:
     rendered = qdmr.load(qdmr.render(selection, own, BASE))
     keys = ("contacts", "channels", "zones", "scanLists")
     ids = {key: [object_id(item) for item in items(rendered, key)] for key in keys}
-    assert ids["contacts"] == ["cont1", "cont2", "gen_tg99", "gen_tg232"]
+    private = ["gen_pc9990101", "gen_pc9990102", "gen_pc9990999", "gen_pc9990001", "gen_pc9990002"]
+    assert ids["contacts"] == ["cont1", "cont2", "gen_tg99", "gen_tg232", *private]
     assert ids["channels"] == ["ch1", "ch2", *(f"gen_ch{i}" for i in range(1, len(selection.channels) + 1))]
     assert ids["zones"] == ["zone1", *(f"gen_zone{i}" for i in range(1, len(selection.zones) + 1))]
     assert ids["scanLists"] == ["scan1", "gen_scan1", "gen_scan2"]

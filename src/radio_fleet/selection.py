@@ -1,16 +1,19 @@
 """Selection (R4): the channels, zones and scan lists one radio carries, and every channel it cannot carry, with
-the reason."""
+the reason; and its DMR contacts (R14)."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from radio_fleet import contacts as dmr_contacts
 from radio_fleet import geo
 from radio_fleet.config import ConfigError
+from radio_fleet.contacts import Contacts
 from radio_fleet.fleet import RX_ONLY_RENDERERS, Capability, DistanceRegion, GroupRule, Radio, Region
 from radio_fleet.model import Channel, Power, Watts
 from radio_fleet.power import PowerError
+from radio_fleet.radioid import User
 from radio_fleet.sources import (
     AppliedOverride,
     Override,
@@ -52,10 +55,14 @@ class Selection:
     """The overrides for this radio that match no upstream channel, in or outside its region."""
     power_notes: tuple[str, ...] = ()
     """Each power in watts that the radio sets to another value, such as `XX1AA: 25W -> Max (5W)`."""
+    contacts: Contacts | None = None
+    """None for a radio without DMR contacts."""
 
 
-def select(radio: Radio, upstream: Sequence[Channel], sources: Sources) -> Selection:
+def select(radio: Radio, upstream: Sequence[Channel], sources: Sources, users: Sequence[User] = ()) -> Selection:
     """Own lists come first, in the profile's order, then the upstream channels of the region.
+
+    `users` is the radioid.net snapshot; only a profile with `contacts` reads it.
 
     The region applies to upstream channels only. It reads the callsign, and so do the overrides and the
     choice of the DMR template. An upstream channel takes its name from the profile before the overrides,
@@ -106,7 +113,12 @@ def select(radio: Radio, upstream: Sequence[Channel], sources: Sources) -> Selec
     scan_lists = _groups(
         "scan list", radio.scan_lists, capability.scan_lists, capability.scan_list_channels, capability, kept, drops
     )
-    return Selection(radio, tuple(kept), zones, scan_lists, tuple(drops), tuple(applied), unmatched, tuple(notes))
+    contacts = (
+        dmr_contacts.select(radio, radio.contacts, sources.contacts, users) if radio.contacts is not None else None
+    )
+    return Selection(
+        radio, tuple(kept), zones, scan_lists, tuple(drops), tuple(applied), unmatched, tuple(notes), contacts
+    )
 
 
 def _outside(region: Region, channel: Channel) -> str | None:

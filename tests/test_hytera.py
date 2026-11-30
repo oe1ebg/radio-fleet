@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
-from radio_fleet import fleet, snapshot, sources
+from radio_fleet import fleet, radioid, snapshot, sources
 from radio_fleet.cli import main
 from radio_fleet.config import ConfigError
 from radio_fleet.dmrconf import CheckError
@@ -88,7 +88,8 @@ def example_selection(radio_id: str = "hp785") -> tuple[Selection, sources.Sourc
     own = sources.load(EXAMPLES / "sources")
     radio = fleet.load(EXAMPLES / "fleet.yaml", EXAMPLES).radios[radio_id]
     upstream = snapshot.read(snapshot.path_for(EXAMPLES / "snapshots", "oevsv-repeater-db"))
-    return select(radio, upstream, own), own
+    users = radioid.read(radioid.path_for(EXAMPLES / "snapshots"))
+    return select(radio, upstream, own, users), own
 
 
 def tables(text: str) -> dict[str, list[dict[str, Any]]]:
@@ -173,6 +174,10 @@ def test_the_render_edits_channels_contacts_rx_groups_and_zones() -> None:
             },
             {"name": "TG99", "call_type": "group", "dmr_id": 99},
             {"name": "TG232", "call_type": "group", "dmr_id": 232},
+            # The example's contacts.yaml: a callsign with two IDs ends each name in its ID.
+            {"name": "XX9ABC 9990101", "call_type": "private", "dmr_id": 9990101},
+            {"name": "XX9ABC 9990102", "call_type": "private", "dmr_id": 9990102},
+            {"name": "XX9ZZ Club", "call_type": "private", "dmr_id": 9990999},
         ],
         "rx_groups": [
             {

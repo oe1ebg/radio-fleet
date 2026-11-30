@@ -170,4 +170,6 @@ def test_a_failed_fetch_exits_1_and_keeps_the_snapshot(
 def test_fetch_reads_the_snapshots_of_the_data_root(capsys: pytest.CaptureFixture[str]) -> None:
     examples = Path(__file__).resolve().parents[1] / "examples"
     assert main(["fetch", "--data", str(examples), "--offline"], fetcher=NoNetwork()) == 0
-    assert capsys.readouterr().out.endswith(f"in {examples / 'snapshots' / 'oevsv-repeater-db.csv'}\n")
+    out = capsys.readouterr().out
+    assert f"7 channels in {examples / 'snapshots' / 'oevsv-repeater-db.csv'}\n" in out
+    assert out.endswith(f"radioid-users: 5 users in {examples / 'snapshots' / 'radioid-users.csv'}\n")
