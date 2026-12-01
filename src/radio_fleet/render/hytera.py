@@ -6,8 +6,9 @@ earlier build is in the document. A record is found by its name in its table: a 
 of a generated one is edited in place and keeps its other settings; any other name is added as a new
 record (an entry without `index`, which the import builds from the factory image's defaults). A talkgroup
 reuses a base group call contact with its number, and a DMR contact of the selection (R14) a base private
-call contact with its number. The import refuses what the file cannot hold, such as a
-name longer than 16 characters or a table beyond its capacity, and names the path.
+call contact with its number; a new contact's name is cut to the radio's name length. The import refuses
+what the file cannot hold, such as a name longer than 16 characters or a table beyond its capacity, and
+names the path.
 """
 
 from __future__ import annotations
@@ -37,7 +38,8 @@ def render(selection: Selection, sources: Sources, base: str) -> str:
     except yaml.YAMLError as error:
         raise RenderError(f"the export is not valid YAML: {error}") from None
     tables = document.get("tables") if isinstance(document, dict) else None
-    _Editor(sources, {key: _entries(tables, key) for key in _TABLES}).edit(selection)
+    entries = {key: _entries(tables, key) for key in _TABLES}
+    _Editor(sources, entries, selection.radio.capability.name_length).edit(selection)
     return yaml.safe_dump(document, sort_keys=False, allow_unicode=True, default_flow_style=False)
 
 
@@ -50,9 +52,10 @@ def _entries(tables: object, key: str) -> list[Entry]:
 
 
 class _Editor:
-    def __init__(self, sources: Sources, tables: dict[str, list[Entry]]) -> None:
+    def __init__(self, sources: Sources, tables: dict[str, list[Entry]], name_length: int) -> None:
         self._sources = sources
         self._tables = tables
+        self._name_length = name_length
 
     def edit(self, selection: Selection) -> None:
         kinds: dict[Channel, str] = {}
@@ -108,11 +111,13 @@ class _Editor:
         return self._call("group", self._sources.talkgroups[talkgroup], talkgroup)
 
     def _call(self, call_type: str, number: int, name: str) -> str:
-        """The name of the contact of a call type and number: a base contact, else a new one named `name`."""
+        """The name of the contact of a call type and number: a base contact, else a new one named `name`, cut to
+        the radio's name length."""
         contacts = self._tables["contacts"]
         for entry in contacts:
             if entry.get("call_type") == call_type and entry.get("dmr_id") == number:
                 return str(entry["name"])
+        name = name[: self._name_length].rstrip()
         if any(entry.get("name") == name for entry in contacts):
             raise RenderError(f"contact {name!r} of the base is not the {call_type} call {number}")
         contacts.append({"name": name, "call_type": call_type, "dmr_id": number})

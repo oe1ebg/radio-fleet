@@ -27,6 +27,8 @@ class Renderer(StrEnum):
 
 
 RX_ONLY_RENDERERS = frozenset({Renderer.QDMR, Renderer.CHIRP})
+UNIQUE_NAME_RENDERERS = frozenset({Renderer.HYTERA})
+"""The renderers whose channels of one mode need unique names: the Hytera tool finds a record by its name."""
 """The renderers that can write a receive-only channel; the others drop it."""
 
 

@@ -90,9 +90,10 @@ Each requirement has an acceptance criterion. Tests are data-free: synthetic cha
     - the import command after the edit, which rebuilds the `.rcdx` file with the secrets of the base file and the defaults of a factory file;
     - its post-check: the import decodes its result again and fails, naming the field, when a value differs.
   - The renderer edits digital and analog channels, contacts, RX group lists and zones.
+  - The Hytera tool finds a record by its name, so channel names are unique per mode: when two channels of one mode get the same name, such as the two DMR repeaters of one callsign, the second ends in " 2", the third in " 3", cut to the name length. A new contact's name, such as a talkgroup's, is cut to the name length.
   - Base files stay outside the repo, and no secret is ever written to the repo, to `build/` logs or to the terminal.
   - A later Hytera tool replaces the adapter's command lines without a change to the model or the profiles.
-  - *Accept:* with a fake tool, the renderer produces the expected YAML edit and the expected tool calls, and the base path never appears in a committed file.
+  - *Accept:* with a fake tool, the renderer produces the expected YAML edit and the expected tool calls, and the base path never appears in a committed file; two DMR channels of one name get unique names; a talkgroup name longer than the name length gives a contact with the cut name.
 - **R10 Verify gate.**
   - `fleet build` runs each output's check:
     - `dmrconf verify`;
