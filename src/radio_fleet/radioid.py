@@ -17,7 +17,7 @@ from typing import Protocol
 
 from radio_fleet.snapshot import SnapshotError
 
-URL = "https://radioid.net/static/users.csv"
+URL = "https://radioid.net/static/user.csv"
 SNAPSHOT = "radioid-users"
 COLUMNS = ("id", "callsign", "first_name", "city", "state", "country")
 # The dump's columns for the snapshot's, in the snapshot's order.
