@@ -248,7 +248,7 @@ def test_a_member_and_a_tone_the_base_already_has_are_kept() -> None:
         ),
         (
             (Channel("XX0DM", 433_450_000, 433_450_000, Mode.DMR, tx_talkgroup="TG232"),),
-            "contact 'TG232' of the base is not the group call 232",
+            "a contact named 'TG232' is not the group call 232",
         ),
     ],
 )
@@ -314,6 +314,21 @@ def test_a_new_contact_name_is_cut_to_the_name_length() -> None:
     cut = long[: selection.radio.capability.name_length].rstrip()
     assert {"name": cut, "call_type": "group", "dmr_id": 99} in rendered["contacts"]
     assert rendered["digital_channels"][-1]["references"]["tx_contact"] == {"name": cut}
+
+
+def test_a_cut_contact_name_that_is_taken_ends_in_its_number() -> None:
+    selection, own = example_selection()
+    first, second = "Talkgroup ninety-eight", "Talkgroup ninety-seven"
+    own = dataclasses.replace(own, talkgroups={**own.talkgroups, first: 98, second: 97})
+    channels = tuple(
+        Channel(f"XX0D{n}", 433_450_000 + n, 433_450_000 + n, Mode.DMR, color_code=1, time_slot=1, tx_talkgroup=tg)
+        for n, tg in enumerate((first, second))
+    )
+    rendered = tables(hytera.render(Selection(selection.radio, channels, (), (), (), ()), own, EXPORT))
+    length = selection.radio.capability.name_length
+    names = {contact["dmr_id"]: contact["name"] for contact in rendered["contacts"]}
+    assert names[98] == first[:length].rstrip()
+    assert names[97] == second[: length - 3].rstrip() + " 97"
 
 
 @pytest.mark.parametrize(

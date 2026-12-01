@@ -6,7 +6,8 @@ earlier build is in the document. A record is found by its name in its table: a 
 of a generated one is edited in place and keeps its other settings; any other name is added as a new
 record (an entry without `index`, which the import builds from the factory image's defaults). A talkgroup
 reuses a base group call contact with its number, and a DMR contact of the selection (R14) a base private
-call contact with its number; a new contact's name is cut to the radio's name length. The import refuses
+call contact with its number; a new contact's name is cut to the radio's name length, and ends in its number
+when another contact has the cut name. The import refuses
 what the file cannot hold, such as a name longer than 16 characters or a table beyond its capacity, and
 names the path.
 """
@@ -112,14 +113,19 @@ class _Editor:
 
     def _call(self, call_type: str, number: int, name: str) -> str:
         """The name of the contact of a call type and number: a base contact, else a new one named `name`, cut to
-        the radio's name length."""
+        the radio's name length; a cut name that another contact has ends in the number instead."""
         contacts = self._tables["contacts"]
         for entry in contacts:
             if entry.get("call_type") == call_type and entry.get("dmr_id") == number:
                 return str(entry["name"])
-        name = name[: self._name_length].rstrip()
-        if any(entry.get("name") == name for entry in contacts):
-            raise RenderError(f"contact {name!r} of the base is not the {call_type} call {number}")
+        names = {entry.get("name") for entry in contacts}
+        cut = name[: self._name_length].rstrip()
+        if cut != name and cut in names:
+            suffix = f" {number}"
+            cut = name[: max(self._name_length - len(suffix), 0)].rstrip() + suffix
+        name = cut
+        if name in names:
+            raise RenderError(f"a contact named {name!r} is not the {call_type} call {number}")
         contacts.append({"name": name, "call_type": call_type, "dmr_id": number})
         return name
 
