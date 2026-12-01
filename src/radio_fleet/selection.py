@@ -10,7 +10,15 @@ from radio_fleet import contacts as dmr_contacts
 from radio_fleet import geo
 from radio_fleet.config import ConfigError
 from radio_fleet.contacts import Contacts
-from radio_fleet.fleet import RX_ONLY_RENDERERS, Capability, DistanceRegion, GroupRule, Radio, Region
+from radio_fleet.fleet import (
+    RX_ONLY_RENDERERS,
+    UNIQUE_NAME_RENDERERS,
+    Capability,
+    DistanceRegion,
+    GroupRule,
+    Radio,
+    Region,
+)
 from radio_fleet.model import Channel, Power, Watts
 from radio_fleet.power import PowerError
 from radio_fleet.radioid import User
@@ -109,6 +117,8 @@ def select(radio: Radio, upstream: Sequence[Channel], sources: Sources, users: S
             fitted, note = _fitted(radio, channel, origin)
             kept.append(fitted)
             notes += [f"{channel.name}: {note}"] if note else []
+    if radio.renderer in UNIQUE_NAME_RENDERERS:
+        kept = _unique_names(kept, capability.name_length)
     zones = _groups("zone", radio.zones, capability.zones, capability.zone_channels, capability, kept, drops)
     scan_lists = _groups(
         "scan list", radio.scan_lists, capability.scan_lists, capability.scan_list_channels, capability, kept, drops
@@ -168,6 +178,31 @@ def _fitted(radio: Radio, channel: Channel, origin: str) -> tuple[Channel, str |
     power, note = _power(radio, channel, origin)
     tx_hz = channel.rx_hz if channel.rx_only else channel.tx_hz
     return replace(channel, name=name, power=power, tx_hz=tx_hz), note
+
+
+def _unique_names(channels: list[Channel], length: int) -> list[Channel]:
+    """The channels with a unique name per mode: the second channel of a name ends in " 2", the third in " 3",
+    the name cut to make room, such as the two DMR repeaters of one callsign. A channel equal to an earlier one
+    keeps its name; the renderer writes it once."""
+    taken = {(channel.mode, channel.name) for channel in channels}
+    seen: dict[tuple[object, str], Channel] = {}
+    result = []
+    for channel in channels:
+        key = (channel.mode, channel.name)
+        first = seen.setdefault(key, channel)
+        if first is channel or first == channel:
+            result.append(channel)
+            continue
+        number = 2
+        while True:
+            suffix = f" {number}"
+            name = channel.name[: max(length - len(suffix), 0)].rstrip() + suffix
+            if (channel.mode, name) not in taken:
+                break
+            number += 1
+        taken.add((channel.mode, name))
+        result.append(replace(channel, name=name))
+    return result
 
 
 def _power(radio: Radio, channel: Channel, origin: str) -> tuple[str | None, str | None]:

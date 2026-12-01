@@ -229,7 +229,7 @@ def test_hytera_writes_private_calls_and_reuses_a_base_one_with_the_number(tmp_p
 def test_hytera_refuses_a_base_contact_with_the_name_and_another_number(tmp_path: Path) -> None:
     selection = contact_selection(tmp_path, "hytera")
     selection = Selection(selection.radio, (), (), (), (), (), contacts=Contacts((Contact(1, "Person"),), 0, 0, 1))
-    with pytest.raises(hytera.RenderError, match="contact 'Person' of the base is not the private call 1"):
+    with pytest.raises(hytera.RenderError, match="a contact named 'Person' is not the private call 1"):
         hytera.render(selection, sources.load(tmp_path), EXPORT)
 
 

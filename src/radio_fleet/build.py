@@ -160,7 +160,7 @@ def _hytera(selection: Selection, sources: Sources, build_dir: Path, tool: Hyter
             try:
                 text = hytera.render(selection, sources, exported.read_text(encoding="utf-8"))
             except hytera.RenderError as error:
-                raise BuildError(f"the export of the base: {error}") from None
+                raise BuildError(f"the edit of the base export: {error}") from None
             edited.write_text(text, encoding="utf-8")
             tool.import_(edited, candidate, radio.base, radio.factory)
         except CheckError as error:

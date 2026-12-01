@@ -1,5 +1,6 @@
 """Hytera renderer, build and Hytera tool adapter (R9, R10), with a fake tool and a synthetic export."""
 
+import dataclasses
 import json
 import re
 import shutil
@@ -247,7 +248,7 @@ def test_a_member_and_a_tone_the_base_already_has_are_kept() -> None:
         ),
         (
             (Channel("XX0DM", 433_450_000, 433_450_000, Mode.DMR, tx_talkgroup="TG232"),),
-            "contact 'TG232' of the base is not the group call 232",
+            "a contact named 'TG232' is not the group call 232",
         ),
     ],
 )
@@ -256,6 +257,78 @@ def test_a_channel_the_file_cannot_take_is_refused(channels: tuple[Channel, ...]
     export = EXPORT.replace("name: Person", "name: TG232")
     with pytest.raises(hytera.RenderError, match=message):
         hytera.render(Selection(selection.radio, channels, (), (), (), ()), own, export)
+
+
+def _two_repeaters(radio_id: str) -> tuple[Channel, ...]:
+    """Two DMR repeaters of one callsign and an FM channel of the same name, in the region of `radio_id`."""
+    own = sources.load(EXAMPLES / "sources")
+    radio = fleet.load(EXAMPLES / "fleet.yaml", EXAMPLES).radios[radio_id]
+    region = fleet.Region(fleet.PrefixRegion(("XX9",)), {}, {})
+    radio = dataclasses.replace(radio, region=region, own_lists=(), zones=(), scan_lists=(), contacts=None)
+    upstream = [
+        Channel("XX9AAA", 438_600_000, 431_000_000, Mode.DMR, color_code=1, time_slot=2, tx_talkgroup="TG99"),
+        Channel("XX9AAA", 437_975_000, 430_375_000, Mode.DMR, color_code=1, time_slot=2, tx_talkgroup="TG99"),
+        Channel("XX9AAA", 438_875_000, 431_275_000, Mode.DMR, color_code=1, time_slot=2, tx_talkgroup="TG99"),
+        Channel("XX9AAA", 438_800_000, 431_200_000, Mode.FM),
+    ]
+    return select(radio, [dataclasses.replace(c, callsign="XX9AAA") for c in upstream], own).channels
+
+
+def test_channels_of_one_name_and_mode_get_unique_names_on_a_hytera_radio() -> None:
+    names = [(channel.mode, channel.name) for channel in _two_repeaters("hp785")]
+    assert names == [
+        (Mode.DMR, "XX9AAA"),
+        (Mode.DMR, "XX9AAA 2"),
+        (Mode.DMR, "XX9AAA 3"),
+        (Mode.FM, "XX9AAA"),
+    ]
+
+
+def test_a_unique_name_is_cut_to_make_room_for_its_number() -> None:
+    own = sources.load(EXAMPLES / "sources")
+    radio = fleet.load(EXAMPLES / "fleet.yaml", EXAMPLES).radios["hp785"]
+    region = fleet.Region(fleet.PrefixRegion(("XX9",)), {}, {})
+    radio = dataclasses.replace(radio, region=region, own_lists=(), zones=(), scan_lists=(), contacts=None)
+    long = "XX9AAA Sixteen.."[: radio.capability.name_length]
+    upstream = [
+        Channel(long, 438_600_000, 431_000_000, Mode.FM, callsign="XX9AAA"),
+        Channel(long, 437_975_000, 430_375_000, Mode.FM, callsign="XX9AAA"),
+    ]
+    radio = dataclasses.replace(radio, upstream_name="{callsign} Sixteen..")
+    names = [channel.name for channel in select(radio, upstream, own).channels]
+    assert names == [long, long[: radio.capability.name_length - 2] + " 2"]
+    assert all(len(name) <= radio.capability.name_length for name in names)
+
+
+def test_a_radio_of_another_renderer_keeps_repeated_names() -> None:
+    names = [channel.name for channel in _two_repeaters("d878uv2plus") if channel.mode is Mode.DMR]
+    assert names == ["XX9AAA", "XX9AAA", "XX9AAA"]
+
+
+def test_a_new_contact_name_is_cut_to_the_name_length() -> None:
+    selection, own = example_selection()
+    long = "Talkgroup ninety-nine"
+    own = dataclasses.replace(own, talkgroups={**own.talkgroups, long: 99})
+    channel = Channel("XX0DM", 433_450_000, 433_450_000, Mode.DMR, color_code=1, time_slot=1, tx_talkgroup=long)
+    rendered = tables(hytera.render(Selection(selection.radio, (channel,), (), (), (), ()), own, EXPORT))
+    cut = long[: selection.radio.capability.name_length].rstrip()
+    assert {"name": cut, "call_type": "group", "dmr_id": 99} in rendered["contacts"]
+    assert rendered["digital_channels"][-1]["references"]["tx_contact"] == {"name": cut}
+
+
+def test_a_cut_contact_name_that_is_taken_ends_in_its_number() -> None:
+    selection, own = example_selection()
+    first, second = "Talkgroup ninety-eight", "Talkgroup ninety-seven"
+    own = dataclasses.replace(own, talkgroups={**own.talkgroups, first: 98, second: 97})
+    channels = tuple(
+        Channel(f"XX0D{n}", 433_450_000 + n, 433_450_000 + n, Mode.DMR, color_code=1, time_slot=1, tx_talkgroup=tg)
+        for n, tg in enumerate((first, second))
+    )
+    rendered = tables(hytera.render(Selection(selection.radio, channels, (), (), (), ()), own, EXPORT))
+    length = selection.radio.capability.name_length
+    names = {contact["dmr_id"]: contact["name"] for contact in rendered["contacts"]}
+    assert names[98] == first[:length].rstrip()
+    assert names[97] == second[: length - 3].rstrip() + " 97"
 
 
 @pytest.mark.parametrize(
