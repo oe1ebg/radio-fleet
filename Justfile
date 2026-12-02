@@ -1,4 +1,4 @@
-# Checks CI and the Archon workflow run. Data-free: no network, no radio data.
+# Checks CI and the Archon SDLC pack run. Data-free: no network, no radio data.
 ci:
     uv sync --locked
     uv run ruff check
@@ -13,7 +13,3 @@ test:
 # Tests that need dmrconf (qdmr 0.15); fails instead of skipping when dmrconf is missing.
 test-dmrconf:
     FLEET_REQUIRE_DMRCONF=1 uv run pytest -q -m dmrconf
-
-# Replays the fleet-step fixtures (needs the archon CLI; local only, not in CI).
-workflow-test:
-    archon workflow test .archon/workflows/radio-fleet
