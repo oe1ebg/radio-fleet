@@ -1,20 +1,15 @@
 # Plan
 
-Each step is delivered as one pull request through the repo workflow `fleet-step`:
+Work comes in as GitHub issues and is delivered through the SDLC pack that ships with Archon (0.18.0 or later), with the project settings in `.archon/packs/sdlc.yaml` and the project policy in `.archon/sdlc/policy/`:
 
-```sh
-archon --cwd ~/projects/oe1ebg/radio-fleet workflow run fleet-step --input step=1 "Plan step 1"
-```
+1. A maintainer (`.archon/sdlc/policy/maintainers.json`) labels an issue `archon-triage`.
+2. Intake triages it against SPEC.md and labels its route: deliver, plan, investigate, or a question for the maintainer.
+3. The build queue takes a routed issue to a reviewed pull request with green CI, one round per run, and asks the maintainer when the issue does not decide something.
+4. Merging is the owner's step: the owner merges the ready pull request on GitHub.
 
-The run implements the step on a branch, opens a draft PR, reviews and simplifies it, and waits for green CI. Merging is the owner's step. Run the next step after the previous PR is merged. Exception: after step 3 is merged, steps 4, 5 and 6 can run at the same time, because each one adds its own renderer under `render/`. Merge them one at a time; the delivery merges `main` into the other branches when they conflict.
+An issue states the problem, why it matters, the outcome, the invariants and the acceptance, and names the requirement it serves. Work on the owner's private data and on real radios is not an issue for the pack. The steps below were delivered before the pack, one pull request each.
 
-Facts that are true for one run only go in the `note` input, for example where jayt or the Hytera tool is installed:
-
-```sh
-archon --cwd ~/projects/oe1ebg/radio-fleet workflow run fleet-step --input step=5 --input note="jayt is at ~/projects/jayt, commit abc1234" "Plan step 5"
-```
-
-Change `fleet-step` only together with its fixtures; `just workflow-test` replays them.
+The trigger bindings, the signing identity of the runs and the concurrency are set on the owner's machine, not in this repository.
 
 | Step | Requirements | Content |
 |---|---|---|
@@ -31,6 +26,6 @@ Change `fleet-step` only together with its fixtures; `just workflow-test` replay
 | 8c | R6, R12 | CHIRP `TStep`, `Skip` and `Comment`; `equipment_dir` per radio for `fleet publish`; CLI fixes: `--data` also before the command, `publish` and `applied` without `--snapshots`, a qdmr power error names the profile or own list instead of the base. |
 | 9 | R3, R14 | DMR contacts (#20): talkgroups with a network and the example BrandMeister and IPSC2 talkgroups; radioid.net download and snapshot in `fleet fetch`; `sources/contacts.yaml`; profile `contacts` with countries and limit; private-call contacts in the qdmr and Hytera renderers; the drops in the build report. |
 
-Steps 8a to 8c close the gaps that the first real builds of the CHIRP and qdmr radios showed. Run them one after the other: all three change selection or the renderers. The FTX-1 and C4FM in the jayt renderer wait for jayt.
+Steps 8a to 8c close the gaps that the first real builds of the CHIRP and qdmr radios showed. Run them one after the other: all three change selection or the renderers. The FTX-1 and C4FM in the jayt renderer are issue #30.
 
 After step 2b, the owner creates the private data repository (R13) and seeds the own lists from the current configs there (local, with real data, not in a workflow run). Real qdmr bases go to that repository, not to `bases/` here; step 3 tests use synthetic bases. After each renderer step, the owner builds the real radio once with `--data` and checks `CHANGES.md` against today's hand-made config.

@@ -10,9 +10,8 @@ radio-fleet builds a checked CPS file for every radio of the owner from upstream
 
 ```sh
 uv sync            # once
-just ci            # the checks CI and the Archon workflow run (uv sync --locked, ruff, mypy strict, zizmor, pytest)
+just ci            # the checks CI and the Archon SDLC pack run (uv sync --locked, ruff, mypy strict, zizmor, pytest)
 just test-dmrconf  # tests marked `dmrconf`; fails instead of skipping when dmrconf is missing
-just workflow-test # replays the fleet-step fixtures (needs archon)
 uv run fleet --help
 ```
 
@@ -45,5 +44,5 @@ A data root (R13) has `fleet.yaml`, `sources/`, `snapshots/`, `bases/`, `applied
 examples/                synthetic data root: fleet.yaml, sources/, snapshots/, bases/
 src/radio_fleet/         package; render/ holds one module per output
 tests/                   data-free tests
-.archon/workflows/       the repo's Archon workflow (fleet-step)
+.archon/                 settings and policy of Archon's SDLC pack (see docs/PLAN.md)
 ```
