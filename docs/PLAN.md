@@ -26,6 +26,6 @@ The trigger bindings, the signing identity of the runs and the concurrency are s
 | 8c | R6, R12 | CHIRP `TStep`, `Skip` and `Comment`; `equipment_dir` per radio for `fleet publish`; CLI fixes: `--data` also before the command, `publish` and `applied` without `--snapshots`, a qdmr power error names the profile or own list instead of the base. |
 | 9 | R3, R14 | DMR contacts (#20): talkgroups with a network and the example BrandMeister and IPSC2 talkgroups; radioid.net download and snapshot in `fleet fetch`; `sources/contacts.yaml`; profile `contacts` with countries and limit; private-call contacts in the qdmr and Hytera renderers; the drops in the build report. |
 
-Steps 8a to 8c close the gaps that the first real builds of the CHIRP and qdmr radios showed. Run them one after the other: all three change selection or the renderers. The FTX-1 and C4FM in the jayt renderer are issue #30.
+Steps 8a to 8c close the gaps that the first real builds of the CHIRP and qdmr radios showed. Run them one after the other: all three change selection or the renderers. The jayt renderer writes FT-3185 (FM) and FTX-1 (FM and C4FM) documents (issue #30).
 
 After step 2b, the owner creates the private data repository (R13) and seeds the own lists from the current configs there (local, with real data, not in a workflow run). Real qdmr bases go to that repository, not to `bases/` here; step 3 tests use synthetic bases. After each renderer step, the owner builds the real radio once with `--data` and checks `CHANGES.md` against today's hand-made config.

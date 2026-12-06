@@ -215,7 +215,11 @@ class FakeDmrconf:
 
 class FakeJayt:
     def export(self, file: Path, document: Path) -> None:
-        document.write_text("channels: []\nradio: FT-3185\n", encoding="utf-8")
+        if file.name == "ftx1.img":
+            text = "channels:\n- {slot: 0, used: true, name: OLD, freq_hz: 145500000, mode: FM}\nradio: FTX-1\n"
+        else:
+            text = "channels: []\nradio: FT-3185\n"
+        document.write_text(text, encoding="utf-8")
 
     def import_(self, document: Path, output: Path, template: Path) -> None:
         output.write_bytes(b"synthetic radio file")
@@ -283,20 +287,14 @@ def test_the_report_covers_every_radio_and_renderer_without_a_base_path(
     data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     the_fleet = fleet.load(data / "fleet.yaml", data)
-    # The FTX-1 is not buildable yet: the jayt renderer carries the FT-3185's FM channels only.
-    built = [radio for radio in the_fleet.radios.values() if radio.id != "ftx1"]
-    assert {radio.renderer for radio in built} == set(fleet.Renderer)
-    for radio in built:
+    assert {radio.renderer for radio in the_fleet.radios.values()} == set(fleet.Renderer)
+    for radio in the_fleet.radios.values():
         assert build(data, radio.id) == 0, capsys.readouterr().err
-    assert build(data, "ftx1") == 1
 
     report = (data / "build" / "CHANGES.md").read_text(encoding="utf-8")
     sections = report.split("\n## ")[1:]
     assert [section.split(":")[0] for section in sections] == list(the_fleet.radios)
     for radio, section in zip(the_fleet.radios.values(), sections, strict=True):
-        if radio.id == "ftx1":
-            assert section == "ftx1: Yaesu FTX-1 (jayt)\n\nNot built.\n"
-            continue
         assert section.startswith(f"{radio.id}: {radio.model} ({radio.renderer})\n\nFirst build, nothing applied: ")
         assert "### Added (0)" not in section
     assert "private" not in report and "synthetic" not in report

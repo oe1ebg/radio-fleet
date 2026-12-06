@@ -205,6 +205,8 @@ class Radio:
     """The radio's directory in the fleet's equipment directory, relative to it."""
     contacts: ContactRule | None = None
     """None for a radio without DMR contacts."""
+    power_keys: tuple[str, ...] = ()
+    """The power keys the profile sets; the jayt renderer refuses them for an FTX-1, whose channels hold no power."""
 
     def template_for(self, callsign: str | None) -> str | None:
         keys = [key for key in self.dmr_templates if callsign is not None and callsign.startswith(key)]
@@ -377,6 +379,7 @@ def _radio(radio_id: str, node: Node, data_root: Path) -> Radio:
         step_hz=tuning_step(fields["step"]) if "step" in fields else DEFAULT_TUNING_STEP_HZ,
         equipment_dir=_equipment_dir(fields["equipment_dir"]) if "equipment_dir" in fields else Path(radio_id),
         contacts=_contact_rule(fields["contacts"]) if "contacts" in fields else None,
+        power_keys=tuple(key for key in ("power", "power_levels", "power_range") if key in fields),
     )
 
 
