@@ -35,6 +35,7 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
 - **Public repository.** Never name the owner's private repositories (jayt is the exception) and never write a local path, in code, commits, PRs or docs. A private tool is named by its role, for example "the Hytera tool"; its paths and command lines live in the data-root `fleet.yaml`.
 - **Tests are data-free and offline.** No test needs network, a real radio file or an installed radio tool. A test that needs `dmrconf` skips when it is missing.
 - **Commits:** Conventional Commits (`feat(render): ...`). Small PRs, one plan step each. Never merge, never force-push. Merging is the owner's step.
+- **Dependabot exception:** the owner's standing authorization lets Dependabot's minor and patch updates (GitHub Actions, uv) merge through the merge queue of `main` by themselves, when `ci-result` passes (`.github/workflows/dependabot-automerge.yml`). It covers these updates only. Major updates and all other pull requests wait for the owner.
 
 ## Layout
 

@@ -1,0 +1,22 @@
+# Keeps the pinned tooling current: GitHub Actions (pinned to commit SHAs with a
+# version comment) and the Python environment (pyproject.toml + uv.lock).
+# Minor and patch updates are grouped into one PR per ecosystem; major updates
+# get their own PR. Minor and patch PRs go into the merge queue by themselves
+# (.github/workflows/dependabot-automerge.yml).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
