@@ -1,4 +1,4 @@
-"""The jayt renderer and its build (R8, R10) with a fake jayt and a synthetic FT-3185 document."""
+"""The jayt renderer and its build (R8, R10) with a fake jayt and synthetic FT-3185 and FTX-1 documents."""
 
 import copy
 import shutil
@@ -26,6 +26,47 @@ DOCUMENT: dict[str, Any] = {
     "source": {"file": {"sha256": "0" * 64, "size": 6356}, "format": "ft3185_image"},
     "special": {"wx": [{"name": None}]},
 }
+
+
+# The settings of an FTX-1 memory channel that radio-fleet does not write; synthetic values.
+FTX1_SETTINGS: dict[str, Any] = {
+    "scan_skip": False,
+    "mgrp": True,
+    "ipo": "AMP1",
+    "att": True,
+    "sdx": False,
+    "tuner": False,
+    "ant": 1,
+    "tag": False,
+    "rpt_freq_raw": 0,
+    "dcs": "754",
+    "dg_id_rx": 7,
+    "dg_id_tx": 3,
+    "dnr": 0,
+    "nb": 0,
+    "clar_raw": 0,
+    "narrow": {"ssb": False, "cw": False, "rtty": False, "data": False, "digi": True},
+    "modes": {"FM": {"agc": "AUTO"}, "AM": {"agc": "SLOW"}},
+}
+
+# What `jayt export --format yaml` gives for a synthetic FTX-1 file: an SSB memory, an unused FM slot, an FM
+# memory whose settings every written channel takes, and other parts.
+FTX1_DOCUMENT: dict[str, Any] = {
+    "channels": [
+        {"slot": 0, "number": "001", "used": True, "name": "HF", "freq_hz": 14_200_000, "mode": "USB",
+         "att": False, "ipo": "IPO"},
+        {"slot": 1, "number": "002", "used": False, "name": "", "freq_hz": 145_000_000, "mode": "FM",
+         "att": False, "ipo": "IPO"},
+        {"slot": 2, "number": "003", "used": True, "name": "OLD", "freq_hz": 145_500_000,
+         "tx_freq_hz": 145_500_000, "mode": "FM-N", "rpt": "-", "split": False, "tone": "TSQ", "ctcss_hz": "67.0",
+         **FTX1_SETTINGS, "tx_hz": 144_900_000, "tx_derived_by": "rpt", "unknown_hex": "00ff"},
+    ],
+    "memory_info": {"count": 3},
+    "model_code": "SYNTH1",
+    "radio": "FTX-1",
+    "settings": {"other": {"function": {"txpowervhf": 50}}},
+    "source": {"file": {"sha256": "1" * 64, "size": 4096}, "format": "ftx1_adms"},
+}  # fmt: skip
 
 
 class FakeJayt:
@@ -142,11 +183,11 @@ def test_a_missing_jayt_command_stops_after_the_document_and_names_the_gap(
 
 
 def test_a_document_of_another_radio_fails_the_build(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    other = copy.deepcopy(DOCUMENT) | {"radio": "FTX-1"}
+    other = copy.deepcopy(DOCUMENT) | {"radio": "FT-991"}
     assert build(data, FakeJayt(other)) == 1
     assert capsys.readouterr().err == (
         f"fleet build: ft3185: {data / 'bases' / 'jayt' / 'ft3185.img'}: "
-        "the jayt renderer writes FT-3185 channels, not those of radio 'FTX-1'\n"
+        "the jayt renderer writes FT-3185 and FTX-1 channels, not those of radio 'FT-991'\n"
     )
 
 
@@ -194,3 +235,146 @@ def test_a_bare_jayt_path_is_the_file_in_the_data_root_not_a_path_lookup(
     tool = fleet.load(Path("fleet.yaml"), Path(".")).jayt
     assert tool is not None
     assert tool.path == data.absolute() / "jayt"
+
+
+@pytest.fixture
+def ftx1_data(data: Path) -> Path:
+    """The data root with a base for the FTX-1 as well (synthetic bytes; the fake reads none)."""
+    (data / "bases" / "jayt" / "ftx1.FTX-1").write_bytes(b"synthetic base")
+    edit_ftx1(data, "    renderer: jayt\n", "    renderer: jayt\n    base: bases/jayt/ftx1.FTX-1\n")
+    return data
+
+
+def edit_ftx1(data: Path, old: str, new: str) -> None:
+    """Replace the first `old` of the ftx1 profile in the fleet file."""
+    fleet_file = data / "fleet.yaml"
+    before, profile = fleet_file.read_text().split("  ftx1:\n")
+    assert old in profile
+    fleet_file.write_text(before + "  ftx1:\n" + profile.replace(old, new, 1))
+
+
+def build_ftx1(data: Path, jayt: FakeJayt) -> int:
+    return main(["build", "--data", str(data), "--radio", "ftx1"], jayt=jayt)
+
+
+def built_record(data: Path) -> dict[str, Any]:
+    record: dict[str, Any] = yaml.safe_load((data / "build" / "ftx1" / "selection.yaml").read_text())
+    return record
+
+
+def test_an_ftx1_build_writes_fm_and_c4fm_channels_with_the_base_channel_settings(ftx1_data: Path) -> None:
+    jayt = FakeJayt(FTX1_DOCUMENT)
+    assert build_ftx1(ftx1_data, jayt) == 0
+    assert jayt.calls == [
+        ("export", "ftx1.FTX-1"),
+        ("import", "ftx1.jayt.yaml", "ftx1.FTX-1", "ftx1.FTX-1"),
+        ("check", "ftx1.FTX-1"),
+    ]
+    document = yaml.safe_load((ftx1_data / "build" / "ftx1" / "ftx1.jayt.yaml").read_text())
+    assert document == jayt.imported
+    assert {key: value for key, value in document.items() if key != "channels"} == {
+        key: value for key, value in FTX1_DOCUMENT.items() if key != "channels"
+    }
+    written = [
+        {"slot": 0, "used": True, "name": "2m Call", "freq_hz": 145_500_000, "tx_freq_hz": 145_500_000,
+         "split": False, "rpt": "SIMP", "mode": "FM", "tone": "OFF"},
+        {"slot": 1, "used": True, "name": "70cm Call", "freq_hz": 433_500_000, "tx_freq_hz": 433_500_000,
+         "split": False, "rpt": "SIMP", "mode": "FM", "tone": "OFF"},
+        {"slot": 2, "used": True, "name": "C4FM Call", "freq_hz": 145_375_000, "tx_freq_hz": 145_375_000,
+         "split": False, "rpt": "SIMP", "mode": "C4FM", "tone": "OFF"},
+        {"slot": 3, "used": True, "name": "XX1AA 2m", "freq_hz": 145_600_000, "tx_freq_hz": 145_000_000,
+         "split": True, "rpt": "SIMP", "mode": "FM-N", "tone": "TSQ", "ctcss_hz": "88.5"},
+        {"slot": 4, "used": True, "name": "XX1CC 70cm", "freq_hz": 438_625_000, "tx_freq_hz": 431_025_000,
+         "split": True, "rpt": "SIMP", "mode": "FM", "tone": "DCS", "dcs": "023"},
+        {"slot": 5, "used": True, "name": "XX1CC 70cm", "freq_hz": 438_625_000, "tx_freq_hz": 431_025_000,
+         "split": True, "rpt": "SIMP", "mode": "C4FM", "tone": "OFF"},
+        {"slot": 6, "used": True, "name": "XX3DD 2m", "freq_hz": 145_662_500, "tx_freq_hz": 145_062_500,
+         "split": True, "rpt": "SIMP", "mode": "FM", "tone": "ENC", "ctcss_hz": "123.0"},
+        {"slot": 7, "used": True, "name": "XX5FF 2m", "freq_hz": 145_725_000, "tx_freq_hz": 145_125_000,
+         "split": True, "rpt": "SIMP", "mode": "FM", "tone": "OFF"},
+    ]  # fmt: skip
+    channels = document["channels"]
+    assert len(channels) == len(written)
+    for channel, own in zip(channels, written, strict=True):
+        # The base channel's own tone keys stay where the channel's tone leaves them: the radio ignores them.
+        settings = FTX1_SETTINGS | {"ctcss_hz": "67.0"}
+        assert channel == settings | own
+        assert not {"number", "tx_hz", "tx_derived_by", "unknown_hex", "tx_power"} & channel.keys()
+
+
+def test_each_ftx1_zone_is_reported_as_dropped(ftx1_data: Path) -> None:
+    assert build_ftx1(ftx1_data, FakeJayt(FTX1_DOCUMENT)) == 0
+    drops = built_record(ftx1_data)["drops"]
+    assert [drop for drop in drops if drop["name"].startswith("zone ")] == [
+        {"name": f"zone {zone}", "reason": "the FTX-1 has no zones"} for zone in ("Simplex", "C4FM", "FM")
+    ]
+    report = (ftx1_data / "build" / "CHANGES.md").read_text(encoding="utf-8")
+    assert "- zone Simplex: the FTX-1 has no zones" in report
+
+
+def test_an_ftx1_name_is_cut_to_the_name_length(ftx1_data: Path) -> None:
+    own = ftx1_data / "sources" / "own" / "simplex.yaml"
+    own.write_text(own.read_text().replace("{name: 2m Call,", "{name: 2m Calling Channel,"))
+    jayt = FakeJayt(FTX1_DOCUMENT)
+    assert build_ftx1(ftx1_data, jayt) == 0
+    assert jayt.imported["channels"][0]["name"] == "2m Calling C"
+
+
+def test_a_mode_the_ftx1_cannot_carry_is_dropped_with_the_reason(ftx1_data: Path) -> None:
+    edit_ftx1(ftx1_data, "modes: [FM, C4FM]", "modes: [FM, C4FM, DMR]")
+    jayt = FakeJayt(FTX1_DOCUMENT)
+    assert build_ftx1(ftx1_data, jayt) == 0
+    assert "DMR Simplex" not in {channel["name"] for channel in jayt.imported["channels"]}
+    record = built_record(ftx1_data)
+    assert {"name": "DMR Simplex", "reason": "the FTX-1 carries FM and C4FM, not DMR"} in record["drops"]
+    assert "DMR Simplex" not in {channel["name"] for channel in record["channels"]}
+
+
+@pytest.mark.parametrize(
+    ("line", "keys"),
+    [("    power: High\n", "power"), ("    power: Low\n    power_levels: {Low: LOW2}\n", "power, power_levels")],
+)
+def test_an_ftx1_profile_with_power_fails_the_build(
+    ftx1_data: Path, line: str, keys: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit_ftx1(ftx1_data, "    own_lists: [simplex]\n", "    own_lists: [simplex]\n" + line)
+    assert build_ftx1(ftx1_data, FakeJayt(FTX1_DOCUMENT)) == 1
+    assert capsys.readouterr().err.endswith(
+        f"the FTX-1 memory channel has no transmit power; remove {keys} from {ftx1_data / 'fleet.yaml'}: radios.ftx1\n"
+    )
+    assert not (ftx1_data / "build" / "ftx1" / "selection.yaml").exists()
+
+
+def test_an_ftx1_channel_power_is_neither_written_nor_recorded(ftx1_data: Path) -> None:
+    own = ftx1_data / "sources" / "own" / "simplex.yaml"
+    own.write_text(
+        own.read_text().replace(
+            "{name: 2m Call, rx: 145.500, mode: FM}", "{name: 2m Call, rx: 145.500, mode: FM, power: Low}"
+        )
+    )
+    jayt = FakeJayt(FTX1_DOCUMENT)
+    assert build_ftx1(ftx1_data, jayt) == 0
+    assert not any("tx_power" in channel for channel in jayt.imported["channels"])
+    assert not any("power" in channel for channel in built_record(ftx1_data)["channels"])
+
+
+def test_a_tone_the_ftx1_cannot_carry_fails_the_build(ftx1_data: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    own = ftx1_data / "sources" / "own" / "simplex.yaml"
+    own.write_text(
+        own.read_text().replace(
+            "{name: 2m Call, rx: 145.500, mode: FM}", "{name: 2m Call, rx: 145.500, mode: FM, tone_rx: {ctcss: 88.5}}"
+        )
+    )
+    assert build_ftx1(ftx1_data, FakeJayt(FTX1_DOCUMENT)) == 1
+    assert capsys.readouterr().err.endswith(
+        "channel 2m Call: the FTX-1 cannot carry tone TX none, tone RX CTCSS 88.5\n"
+    )
+
+
+def test_an_ftx1_base_without_an_fm_or_c4fm_channel_fails_the_build(
+    ftx1_data: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    document = copy.deepcopy(FTX1_DOCUMENT)
+    document["channels"] = document["channels"][:2]
+    assert build_ftx1(ftx1_data, FakeJayt(document)) == 1
+    assert "the FTX-1 base holds no FM or C4FM channel" in capsys.readouterr().err

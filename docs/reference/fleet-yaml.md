@@ -149,7 +149,7 @@ power_levels: {Max: 5W, High: 5W, Mid: 2W, Low: 1W, Min: 0.5W}
 - A level gives the renderer's value of the level: the level itself for `qdmr`, its watts for `chirp`, and the Hytera level for `hytera` (see the table below). A level that `power_levels` maps to a radio value, such as `High: Mid` for `qdmr` or `Low: LOW2` for `jayt`, gives that value.
 - Watts give the nearest level that `power_levels` maps to watts. A tie goes to the lower watts; watts below the lowest level give the lowest, and watts above the highest give the highest. Of two levels with the same watts, the higher level wins.
 
-**A stepped range**, for a radio that sets real watts, such as the Yaesu FTX-1 in 1 W steps:
+**A stepped range**, for a radio that sets real watts in steps:
 
 ```yaml
 power_range: {min: 1W, max: 10W, step: 1W}
@@ -158,7 +158,7 @@ power_levels: {Max: 10W, High: 10W, Mid: 5W, Low: 2W, Min: 1W}
 
 - `max` must be `min` plus whole steps, and every watts of `power_levels` must be a step of the range.
 - A level gives its watts from `power_levels`. Watts give the nearest step inside the range: a tie goes to the lower step, watts below `min` give `min` and watts above `max` give `max`.
-- No renderer writes a stepped range yet: the FTX-1 renderer waits for jayt. `fleet.yaml` reads and checks `power_range`, then refuses it with `radios.R.power_range: the R renderer writes no stepped power range yet`.
+- No renderer writes a stepped range yet. `fleet.yaml` reads and checks `power_range`, then refuses it with `radios.R.power_range: the R renderer writes no stepped power range yet`.
 
 When the radio's watts differ from the watts a channel asks for, the selection reports it as a line, not an error: `fleet select` prints it under `power set to the nearest value`, and `build/CHANGES.md` under `Power set to the nearest value`. The line names the channel, the requested watts and the result: `XX1AA: 25W -> Max (5W)` for named levels, `XX1AA: 2.4W -> 2W` for a range. The profile's own `power` is reported once, as `power of the profile: 25W -> Max (5W)`.
 
@@ -200,7 +200,7 @@ naming:
 | `qdmr` | FM, DMR | `base`, `dmrconf_radio`, dmrconf | yes, as qdmr zones | yes, as qdmr scan lists; each generated channel refers to the first one that takes it | `rxOnly: true` |
 | `chirp` | FM | `power` in watts, or `power` and `power_levels` in watts | no | yes, as `Skip`: a channel that no scan list takes is skipped | `Duplex` `off` |
 | `ft5d` | FM, C4FM | memory-channels-processor (installed with radio-fleet) | yes, as banks 1 to 24 | no | dropped |
-| `jayt` | FM, FT-3185 only | `base`, `tools.jayt` | no | no | dropped |
+| `jayt` | FT-3185: FM; FTX-1: FM, C4FM | `base`, `tools.jayt` | no; an FTX-1 reports each zone as dropped | no | dropped |
 | `hytera` | FM, DMR | `base`, `factory`, `tools.hytera` | yes | no | dropped |
 
 The `chirp` renderer fills three more columns:

@@ -69,7 +69,7 @@ This guide adds a second Retevis RT95 that carries the repeaters within 60 km of
 | AnyTone (qdmr) | `qdmr` | `base`, `dmrconf_radio` |
 | Baofeng, Retevis (CHIRP) | `chirp` | `power` and `power_levels` in watts |
 | Yaesu FT5D (ADMS-14) | `ft5d` | nothing |
-| Yaesu FT-3185 (jayt) | `jayt` | `base`, `tools.jayt` |
+| Yaesu FT-3185, FTX-1 (jayt) | `jayt` | `base`, `tools.jayt` |
 | Hytera | `hytera` | `base`, `factory`, `tools.hytera` |
 
 Put only modes in `capability.modes` that the renderer carries. A channel of a mode that is not in `modes` is dropped; a channel that the renderer cannot carry fails the build. See [Build and import per radio family](build-and-import.md).
@@ -112,7 +112,7 @@ zones:
   - {name: Local, channel: ["XX1*", "XX3*"]}
 ```
 
-The `channel` pattern matches the name after `naming` and after the cut to `name_length`. A rule that matches no channel is dropped with `matches no channel`. The renderers use zones as follows: qdmr and Hytera write zones, the FT5D writes banks 1 to 24, and the CHIRP and jayt renderers do not use them.
+The `channel` pattern matches the name after `naming` and after the cut to `name_length`. A rule that matches no channel is dropped with `matches no channel`. The renderers use zones as follows: qdmr and Hytera write zones, the FT5D writes banks 1 to 24, the CHIRP renderer and the jayt renderer for the FT-3185 do not use them, and the jayt renderer for the FTX-1 reports each zone as dropped.
 
 Scan-list rules under `scan_lists` take the same keys. Only the qdmr and CHIRP renderers take scan-list rules; another renderer refuses them when `fleet.yaml` is read. With qdmr, each generated channel refers to the first scan list that takes it, so the radio scans that list when you start a scan on the channel. CHIRP has one scan for the whole radio: a channel that no scan list takes gets `Skip` `S`, so the scan passes it. A channel's own `skip: true` or `skip: false` wins over the rules.
 
@@ -143,7 +143,7 @@ power_levels: {Max: 25W, High: 25W, Mid: 10W, Low: 5W, Min: 5W}
 | `hytera` | watts, or `High`, `Middle`, `Low` | `Max`, `High`: `High`; `Mid`: `Middle`; `Low`, `Min`: `Low` |
 | `ft5d` | none: the FT5D writes no power | |
 
-Watts go to the nearest level that `power_levels` maps to watts, the lower one on a tie: with the map above, `20W` gives `Max` (25W; of two levels with the same watts the higher wins) and `7W` gives `Low` (5W). `fleet select` lists each channel whose watts changed under `power set to the nearest value`, such as `XX1AA: 7W -> Low (5W)`; `build/CHANGES.md` lists them too. A radio that sets watts in steps, such as the Yaesu FTX-1, takes `power_range: {min: 1W, max: 10W, step: 1W}` instead, but no renderer writes a range yet. See the [fleet.yaml reference](../reference/fleet-yaml.md#power).
+Watts go to the nearest level that `power_levels` maps to watts, the lower one on a tie: with the map above, `20W` gives `Max` (25W; of two levels with the same watts the higher wins) and `7W` gives `Low` (5W). `fleet select` lists each channel whose watts changed under `power set to the nearest value`, such as `XX1AA: 7W -> Low (5W)`; `build/CHANGES.md` lists them too. A radio that sets watts in steps takes `power_range: {min: 1W, max: 10W, step: 1W}` instead, but no renderer writes a range yet. The Yaesu FTX-1 memory channel holds no power, so an FTX-1 profile takes no power keys. See the [fleet.yaml reference](../reference/fleet-yaml.md#power).
 
 A value the renderer does not take is refused when `fleet.yaml` is read, with the profile and the key. A level or watts that a channel has and the profile cannot resolve fails the selection, with the profile, the channel and its list. A `power` that is neither a level nor watts, such as `power: LOW2` on a jayt radio, is the radio's value of every channel; a channel that sets its own power then fails the selection. Make `power` a level or watts and add `power_levels` to use levels.
 

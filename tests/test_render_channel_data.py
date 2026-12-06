@@ -42,7 +42,7 @@ def chirp_power(selection: Selection) -> str:
 
 
 def jayt_power(selection: Selection) -> str:
-    return str(yaml.safe_load(jayt.render(selection, JAYT_DOCUMENT))["channels"][0]["tx_power"])
+    return str(yaml.safe_load(jayt.render(selection, JAYT_DOCUMENT).document)["channels"][0]["tx_power"])
 
 
 def hytera_power(selection: Selection) -> str:

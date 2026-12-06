@@ -33,7 +33,8 @@
 #   watts, the lower one on a tie, and the build reports it, such as "25W -> Max (5W)".
 #   qdmr takes the levels as they are, Hytera maps them to High, Middle and Low, and
 #   chirp writes watts. power_range {min, max, step} describes a radio that sets watts
-#   in steps; no renderer writes it yet (the FTX-1 waits for jayt).
+#   in steps; no renderer writes it yet. The FTX-1 memory channel holds no power, so the
+#   ftx1 profile takes no power, power_levels or power_range.
 # naming: upstream is the name of an upstream channel, from {callsign}, {band} (the
 #   capability band of its RX frequency) and {site} (the snapshot's name column);
 #   replace rewrites every name.
@@ -46,7 +47,7 @@
 #   stays in their private data repository. The snapshot here is synthetic.
 # tools.jayt: the jayt executable (relative to the data root, or absolute) and the
 #   commit it was built from; the jayt renderer needs it. The path here is a placeholder.
-#   A jayt radio's base is its radio file (an FT-3185 image), which never enters a
+#   A jayt radio's base is its radio file (an FT-3185 image or an FTX-1 file), which never enters a
 #   repository: name a git-ignored or absolute path in the owner's fleet.yaml.
 # tools.hytera: the export and import command lines of the Hytera tool, as argument
 #   lists that run in the data root. {base}, {factory}, {document} and {output} stand
@@ -209,11 +210,10 @@ radios:
         - {name: 70cm, rx: [430, 450], tx: [430, 440]}
       modes: [FM, C4FM]
       channels: 900
-      zones: 24
-      zone_channels: 100
       name_length: 12
     region: {prefixes: [XX]}
     own_lists: [simplex]
+    # The FTX-1 has no zones: the build reports each zone as dropped.
     zones:
       - {name: Simplex, source: simplex}
       - {name: C4FM, mode: C4FM}

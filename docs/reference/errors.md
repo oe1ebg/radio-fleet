@@ -95,7 +95,9 @@ Messages start with `fleet <command>:`. A build error also names the radio: `fle
 | `the jayt renderer needs a base (the radio file) in the profile` | Set `base`. |
 | `jayt C is not installed: no file P` | `tools.jayt.path` names no file. |
 | ``jayt C lacks `jayt import` as called:`` and jayt's output | This jayt has no such command. The build writes only the document, `build/R/R.jayt.yaml`. |
-| `the jayt renderer writes FT-3185 channels, not those of radio 'X'` | The base is not an FT-3185 file. |
+| `the jayt renderer writes FT-3185 and FTX-1 channels, not those of radio 'X'` | The base is neither an FT-3185 nor an FTX-1 file. |
+| `the FTX-1 memory channel has no transmit power; remove K from fleet.yaml: radios.R` | Remove the named power keys from the FTX-1 profile. |
+| `the FTX-1 base holds no FM or C4FM channel: ...` | Store an FM or C4FM channel in the radio and export the base again; its settings fill the keys radio-fleet does not write. |
 | `the hytera renderer needs a base and a factory in the profile` | Set both. |
 | `the hytera renderer needs tools.hytera (export and import commands) in the fleet file` | Add `tools.hytera`. |
 | `the Hytera tool cannot run: P not found` | The first argument of a command line names no program. |

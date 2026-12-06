@@ -42,8 +42,8 @@ def build(
     """Return the path of the checked file."""
     directory = build_dir / selection.radio.id
     (directory / record.RECORD).unlink(missing_ok=True)
-    output = _render(selection, sources, build_dir, dmrconf, mcp, jayt, hytera_tool)
-    record.write_build(selection, directory)
+    output, written = _render(selection, sources, build_dir, dmrconf, mcp, jayt, hytera_tool)
+    record.write_build(written, directory)
     return output
 
 
@@ -55,14 +55,15 @@ def _render(
     mcp: Exporter,
     jayt: Jayt | None,
     hytera_tool: HyteraTool | None,
-) -> Path:
+) -> tuple[Path, Selection]:
+    """The checked file and the selection it holds."""
     radio = selection.radio
     if radio.renderer is Renderer.JAYT:
         if jayt is None:
             raise BuildError("the jayt renderer needs tools.jayt (path and commit) in the fleet file")
         return _jayt(selection, build_dir / radio.id, jayt)
     if radio.renderer is Renderer.HYTERA:
-        return _hytera(selection, sources, build_dir, hytera_tool)
+        return _hytera(selection, sources, build_dir, hytera_tool), selection
     output = build_dir / radio.id / f"{radio.id}.{_SUFFIXES[radio.renderer]}"
     output.unlink(missing_ok=True)
     capability = radio.capability
@@ -81,7 +82,7 @@ def _render(
         raise BuildError(f"the CSV check failed: {error}") from None
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8")
-    return output
+    return output, selection
 
 
 def _qdmr(selection: Selection, sources: Sources, dmrconf: Dmrconf) -> str:
@@ -102,11 +103,12 @@ def _qdmr(selection: Selection, sources: Sources, dmrconf: Dmrconf) -> str:
     return text
 
 
-def _jayt(selection: Selection, output_dir: Path, jayt: Jayt) -> Path:
+def _jayt(selection: Selection, output_dir: Path, jayt: Jayt) -> tuple[Path, Selection]:
     """Export the base, replace its channels, import with the base as template, check the result.
 
-    The output is the radio file in the base's format and the radio document it was built from. When jayt
-    lacks the import or check the build needs, only the document is written, and the error names the gap.
+    The output is the radio file in the base's format and the radio document it was built from, and the
+    selection as the document holds it. When jayt lacks the import or check the build needs, only the document
+    is written, and the error names the gap.
     """
     radio = selection.radio
     if radio.base is None:
@@ -119,12 +121,12 @@ def _jayt(selection: Selection, output_dir: Path, jayt: Jayt) -> Path:
         exported, edited, candidate = Path(tmp) / "base.yaml", Path(tmp) / document.name, Path(tmp) / output.name
         try:
             jayt.export(radio.base, exported)
-            text = jayt_render.render(selection, exported.read_text(encoding="utf-8"))
+            rendered = jayt_render.render(selection, exported.read_text(encoding="utf-8"))
         except jayt_render.RenderError as error:
             raise BuildError(f"{radio.base}: {error}") from None
         except JaytError as error:
             raise BuildError(str(error)) from None
-        edited.write_text(text, encoding="utf-8")
+        edited.write_text(rendered.document, encoding="utf-8")
         try:
             jayt.import_(edited, candidate, radio.base)
             jayt.check(candidate)
@@ -137,7 +139,7 @@ def _jayt(selection: Selection, output_dir: Path, jayt: Jayt) -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(edited, document)
         shutil.copyfile(candidate, output)
-    return output
+    return output, rendered.selection
 
 
 def _hytera(selection: Selection, sources: Sources, build_dir: Path, tool: HyteraTool | None) -> Path:

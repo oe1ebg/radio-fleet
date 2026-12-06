@@ -94,7 +94,7 @@ The FT5D renderer carries FM and C4FM. An FM and a C4FM channel with the same na
 - an RX tone that differs from the TX tone
 - more than 24 zones
 
-## Yaesu FT-3185: jayt
+## Yaesu FT-3185 and FTX-1: jayt
 
 Needs: a jayt executable.
 
@@ -107,7 +107,7 @@ Needs: a jayt executable.
 
    `path` is relative to the data root, or absolute.
 
-2. Set `renderer: jayt` and `base` to the radio file of the FT-3185. The radio file is a radio image: give an absolute or git-ignored path, never a committed file.
+2. Set `renderer: jayt` and `base` to the radio file: the FT-3185 image, or the FTX-1 file. Give an absolute or git-ignored path, never a committed file.
 3. Build:
 
    ```sh
@@ -125,7 +125,13 @@ The build runs, in a temporary directory:
 
 It writes the radio file and the edited document `build/ft3185/ft3185.jayt.yaml`. If this jayt has no `import` or `check` command, or lacks an option, the build writes only the document, names the gap and exits with 1.
 
-The jayt renderer writes FT-3185 documents only, and it carries FM only. The FT-3185 sends one CTCSS tone, squelches on the tone it sends, or uses one DCS code both ways; other tone pairs fail the build.
+The `radio` key of the exported document names the radio; any radio other than the FT-3185 and the FTX-1 fails the build.
+
+- FT-3185: it carries FM only, and writes the channel's power. The FT-3185 sends one CTCSS tone, squelches on the tone it sends, or uses one DCS code both ways; other tone pairs fail the build.
+- FTX-1: it carries FM and C4FM; a channel of another mode is dropped with the reason. A channel holds one tone: a CTCSS tone it sends, or squelches on, or one DCS code; other tone pairs fail the build. A repeater channel is written as a split with its exact TX frequency, not as a shift direction, because the radio takes the shift from a menu setting radio-fleet does not write. The FTX-1 memory channel has no power: an FTX-1 profile with `power`, `power_levels` or `power_range` fails the build, and a channel's own power is not written. The FTX-1 has no zones: each zone is reported as dropped.
+- FTX-1 base: every written channel starts as a copy of the base's first FM or C4FM channel, whose settings (DG-ID, filters, memory group, scan skip and the rest) fill the keys radio-fleet does not write. Store one such channel in the radio before you export the base; a base without one fails the build.
+
+`fleet select` does not export the base, so it cannot know the radio: an FTX-1's zone and mode drops show in `build/R/selection.yaml` and `build/CHANGES.md`, not in `fleet select`.
 
 ## Hytera: the Hytera tool
 
