@@ -3,6 +3,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The merge queue of main (ruleset "protect main") checks each entry on top of main.
+  merge_group:
 permissions:
   contents: read
 # One run per branch or PR; a newer push cancels the older run.
@@ -65,3 +67,18 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --locked
       - run: uv run pytest -q -m dmrconf
+
+  # The one required check of the main ruleset: it passes only when every job above passed.
+  # It also runs when a job failed or was skipped, so the queue never waits for it.
+  ci-result:
+    name: ci-result
+    if: always()
+    needs: [test, zizmor, dmrconf]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

@@ -1,0 +1,53 @@
+name: Dependabot auto-merge
+
+# Puts Dependabot's minor and patch updates into the merge queue of main with
+# auto-merge. The queue merges them only when `ci-result` passes on top of main.
+# Major updates wait for the owner. The owner can always stop it: "Disable
+# auto-merge" on the PR. This is the owner's standing authorization for these
+# Dependabot updates only (AGENTS.md).
+#
+# GitHub adds a PR to the queue only when auto-merge was not enabled by the
+# Actions token. Thus the step uses DEPENDABOT_ENQUEUE_TOKEN (a Dependabot
+# secret: a fine-grained ebirn-machine token for this repository only, with
+# contents, pull requests and merge queues write). Without it, auto-merge is
+# set but the owner must add the PR to the queue.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+# One run per PR; a newer push to the PR cancels the older run.
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    name: automerge
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'oe1ebg/radio-fleet'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # enable auto-merge
+      pull-requests: write # read the PR and set auto-merge
+    steps:
+      - name: Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Enable auto-merge (minor, patch)
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+          steps.meta.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_ENQUEUE_TOKEN || github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"
+
+      - name: Major update
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        env:
+          UPDATE: ${{ steps.meta.outputs.dependency-names }}
+        run: |
+          echo "::notice::Major update ($UPDATE): no auto-merge, the owner reviews it."
