@@ -1,4 +1,4 @@
-# Checks CI and the Archon SDLC pack run. Data-free: no network, no radio data.
+# Checks CI and the factory's gate run. Data-free: no network, no radio data.
 ci:
     uv sync --locked
     uv run ruff check
