@@ -1,13 +1,13 @@
 # Plan
 
-Work comes in as GitHub issues and is delivered through the SDLC pack that ships with Archon (0.18.0 or later), with the project settings in `.archon/packs/sdlc.yaml` and the project policy in `.archon/sdlc/policy/`:
+Work comes in as GitHub issues and is delivered through the factory's rcf workflows (`product` profile), with the project settings in `.archon/factory.json`:
 
-1. A maintainer (`.archon/sdlc/policy/maintainers.json`) labels an issue `archon-triage`.
-2. Intake triages it against SPEC.md and labels its route: deliver, plan, investigate, or a question for the maintainer.
-3. The build queue takes a routed issue to a reviewed pull request with green CI, one round per run, and asks the maintainer when the issue does not decide something.
-4. Merging is the owner's step: the owner merges the ready pull request on GitHub.
+1. A person with write access labels an issue `factory:triage`, which routes it, or `factory:deliver`.
+2. Triage checks it against SPEC.md and the policy, and routes it or hands it to the owner.
+3. `rcf-deliver` takes the issue to a pull request with green checks; the specification and path approvals happen in Archon on the owner's host.
+4. Merging is the owner's step: the rcf workflows never merge.
 
-An issue states the problem, why it matters, the outcome, the invariants and the acceptance, and names the requirement it serves. Work on the owner's private data and on real radios is not an issue for the pack. The steps below were delivered before the pack, one pull request each.
+An issue states the problem, why it matters, the outcome, the invariants and the acceptance, and names the requirement it serves. Work on the owner's private data and on real radios is not an issue for the factory. The steps below were delivered before the factory, one pull request each.
 
 The trigger bindings, the signing identity of the runs and the concurrency are set on the owner's machine, not in this repository.
 

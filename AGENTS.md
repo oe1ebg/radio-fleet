@@ -10,7 +10,7 @@ radio-fleet builds a checked CPS file for every radio of the owner from upstream
 
 ```sh
 uv sync            # once
-just ci            # the checks CI and the Archon SDLC pack run (uv sync --locked, ruff, mypy strict, zizmor, pytest)
+just ci            # the checks CI and the factory's gate run (uv sync --locked, ruff, mypy strict, zizmor, pytest)
 just test-dmrconf  # tests marked `dmrconf`; fails instead of skipping when dmrconf is missing
 uv run fleet --help
 ```
@@ -34,6 +34,7 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
 - **External tools behind adapters.** qdmr/dmrconf, jayt and the owner's private Hytera tool are external CLIs. Each one is called through one adapter class with a fake for tests. Do not copy code from those repositories. A missing feature in a tool is reported, not patched here.
 - **Public repository.** Never name the owner's private repositories (jayt is the exception) and never write a local path, in code, commits, PRs or docs. A private tool is named by its role, for example "the Hytera tool"; its paths and command lines live in the data-root `fleet.yaml`.
 - **Tests are data-free and offline.** No test needs network, a real radio file or an installed radio tool. A test that needs `dmrconf` skips when it is missing.
+- **Factory runs.** Work arrives as issues and runs through the factory's rcf workflows (`.archon/factory.json`, `product` profile). Building or writing a real radio, and work on the owner's private data root, are the owner's steps, never a run. An item whose acceptance needs real data, a radio image, a `.rcdx` file, the radioid.net snapshot or a private tool's files is restated with synthetic data, or waits for the owner. Runs never merge.
 - **Commits:** Conventional Commits (`feat(render): ...`). Small PRs, one plan step each. Never merge, never force-push. Merging is the owner's step.
 - **Dependabot exception:** the owner's standing authorization lets Dependabot's minor and patch updates (GitHub Actions, uv) merge through the merge queue of `main` by themselves, when `ci-result` passes (`.github/workflows/dependabot-automerge.yml`). It covers these updates only. Major updates and all other pull requests wait for the owner.
 
@@ -45,5 +46,5 @@ A data root (R13) has `fleet.yaml`, `sources/`, `snapshots/`, `bases/`, `applied
 examples/                synthetic data root: fleet.yaml, sources/, snapshots/, bases/
 src/radio_fleet/         package; render/ holds one module per output
 tests/                   data-free tests
-.archon/                 settings and policy of Archon's SDLC pack (see docs/PLAN.md)
+.archon/                 factory.json: the factory descriptor (see docs/PLAN.md)
 ```

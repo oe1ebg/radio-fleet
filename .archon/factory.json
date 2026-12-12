@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "profile": "product",
+  "requirement_pattern": "[RG][0-9]+",
+  "required_tools": ["just", "uv"],
+  "checks": [
+    {"id": "ci", "argv": ["just", "ci"], "timeout_seconds": 1200}
+  ],
+  "qa_allowed_executables": ["uv", "just"],
+  "protected_paths": [".archon/**", ".github/**", "AGENTS.md", "CLAUDE.md"]
+}
