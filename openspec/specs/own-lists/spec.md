@@ -19,18 +19,18 @@ Tests: tests/test_sources.py
 - **WHEN** a list has an invalid key
 - **THEN** the program refuses it and names the place of the key
 
-### Requirement: R3.2 Talkgroups are defined once
-The program SHALL read the talkgroups from `sources/talkgroups.yaml`, where each talkgroup is a number in a named network, and SHALL refuse a talkgroup name that two networks define.
+### Requirement: R3.2 Talkgroups are numbers in a network or without one
+The program SHALL read the talkgroups from `sources/talkgroups.yaml`, where each talkgroup is a number, either under a named network in `networks:` or in the top-level `talkgroups:` map, which has no network.
 
 Tests: tests/test_contacts.py
 
 #### Scenario: A talkgroup with a network loads
-- **WHEN** the file defines a talkgroup in a network
-- **THEN** the program loads it
+- **WHEN** the file defines a talkgroup under a network
+- **THEN** the program loads it with that network
 
-#### Scenario: Name in two networks
-- **WHEN** two networks define the same talkgroup name
-- **THEN** the program refuses the file and names the talkgroup and the network
+#### Scenario: A talkgroup without a network loads
+- **WHEN** the file defines a talkgroup in the top-level `talkgroups:` map
+- **THEN** the program loads it with no network
 
 ### Requirement: R3.3 A DMR template uses one network
 The program SHALL refuse a DMR template that uses talkgroups of more than one network.
@@ -60,7 +60,7 @@ Tests: tests/test_sources.py
 - **THEN** the program refuses it and names its place
 
 ### Requirement: R3.6 An override changes upstream channels by callsign
-The program SHALL apply an override to the upstream channels of its callsign, narrowed to one band, one mode or named radios when it says so, and SHALL report each override that it applied.
+The program SHALL apply an override to the upstream channels of its callsign, narrowed to one band, one mode or named radios when it says so.
 
 Tests: tests/test_sources.py, tests/test_select_cli.py
 
@@ -71,10 +71,6 @@ Tests: tests/test_sources.py, tests/test_select_cli.py
 #### Scenario: Override narrowed to a band
 - **WHEN** an override names one band
 - **THEN** only the channel of that band changes
-
-#### Scenario: Override is reported
-- **WHEN** `fleet select` applies an override
-- **THEN** the output lists the override with its reason
 
 ### Requirement: R3.7 An override sets or clears fields
 The program SHALL let an override set any field of the channel model except the source, and clear the fields that can be empty (not name, RX frequency, TX frequency, mode or receive-only).
@@ -119,3 +115,25 @@ Tests: tests/test_selection.py
 #### Scenario: Template for one callsign
 - **WHEN** a profile names another template for a callsign
 - **THEN** that repeater gets the other template and the rest get the default
+
+### Requirement: R3.11 A talkgroup name is defined once
+The program SHALL refuse a talkgroup name that is defined twice, in two networks or in a network and in the top-level map.
+
+Tests: tests/test_contacts.py
+
+#### Scenario: Name in two networks
+- **WHEN** two networks define the same talkgroup name
+- **THEN** the program refuses the file and names the talkgroup and the network
+
+#### Scenario: Name in a network and in the top-level map
+- **WHEN** a network and the top-level map define the same talkgroup name
+- **THEN** the program refuses the file and names the talkgroup
+
+### Requirement: R3.12 An applied override is reported
+The program SHALL report each override that it applied, with its reason.
+
+Tests: tests/test_select_cli.py
+
+#### Scenario: Override is reported
+- **WHEN** `fleet select` applies an override
+- **THEN** the output lists the override with its reason

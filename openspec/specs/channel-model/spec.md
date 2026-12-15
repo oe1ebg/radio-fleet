@@ -16,7 +16,7 @@ Tests: tests/test_sources.py, tests/test_snapshot.py
 - **THEN** the channel holds every value in its own field
 
 ### Requirement: R2.2 Convert snapshot rows
-The program SHALL convert a snapshot row into channels, and SHALL take the snapshot's TX frequency and TX tone as what the radio transmits.
+The program SHALL convert a snapshot row into channels.
 
 Tests: tests/test_snapshot.py
 
@@ -51,13 +51,27 @@ Tests: tests/test_selection.py
 - **THEN** the selection keeps the channel
 
 ### Requirement: R2.5 Receive-only output cannot transmit
-The program SHALL write a receive-only channel so that the radio cannot transmit on it, and SHALL drop it with a reason when the renderer of the radio cannot write such a channel.
+The program SHALL write a receive-only channel so that the radio cannot transmit on it.
 
 Tests: tests/test_render_channel_data.py, tests/test_selection.py
 
 #### Scenario: qdmr and CHIRP write it
 - **WHEN** a radio with the qdmr or CHIRP renderer selects a receive-only channel
 - **THEN** the output cannot transmit on it
+
+### Requirement: R2.6 The snapshot gives what the radio transmits
+The program SHALL take the TX frequency and the TX tone of a snapshot row as what the radio transmits.
+
+Tests: tests/test_snapshot.py
+
+#### Scenario: Repeater row
+- **WHEN** a snapshot row gives a TX frequency and a TX tone
+- **THEN** the channel transmits on that frequency with that tone
+
+### Requirement: R2.7 A renderer that cannot write a receive-only channel drops it
+The program SHALL drop a receive-only channel with a reason when the renderer of the radio cannot write a channel that never transmits.
+
+Tests: tests/test_render_channel_data.py, tests/test_selection.py
 
 #### Scenario: Another renderer drops it
 - **WHEN** a radio with another renderer selects a receive-only channel

@@ -119,7 +119,8 @@ def test_every_requirement_states_one_rule_with_shall() -> None:
     for name, requirement in all_requirements():
         body = [str(line) for line in requirement["body"]]  # type: ignore[attr-defined]
         text = " ".join(line for line in body if not line.startswith("Tests:"))
-        assert re.search(r"\bSHALL( NOT)?\b", text), f"{name}: {requirement['title']}: no SHALL"
+        rules = re.findall(r"\bSHALL( NOT)?\b", text)
+        assert len(rules) == 1, f"{name}: {requirement['title']}: {len(rules)} rules, split it"
 
 
 def test_every_requirement_has_a_scenario_with_when_and_then() -> None:
@@ -168,35 +169,34 @@ def test_the_designs_exist_where_a_decision_has_a_reason() -> None:
             assert len(design.read_text(encoding="utf-8").strip().splitlines()) > 3, name
 
 
-def test_the_archive_has_exactly_the_baseline_change() -> None:
-    entries = sorted(p for p in ARCHIVE.iterdir() if p.name != ".gitkeep")
-    assert len(entries) == 1
-    baseline = entries[0]
+def _baseline() -> Path:
+    found = [p for p in ARCHIVE.iterdir() if p.name.endswith("-42-baseline")]
+    assert len(found) == 1
+    return found[0]
+
+
+def test_the_archive_has_the_baseline_change() -> None:
+    """Later changes may add archived or active changes; only the baseline entry is fixed."""
+    baseline = _baseline()
     assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-42-baseline", baseline.name)
     assert (baseline / "proposal.md").is_file()
     assert (baseline / "tasks.md").is_file()
     deltas = sorted(p.parent.name for p in baseline.glob("specs/*/spec.md"))
     assert deltas == sorted(CAPABILITIES)
-    others = [p.name for p in CHANGES.iterdir() if p.name not in ("archive", ".gitkeep")]
-    assert others == [], "an active change is left"
 
 
-def test_the_deltas_add_requirements_only_and_match_the_specs() -> None:
-    (baseline,) = [p for p in ARCHIVE.iterdir() if p.name.endswith("42-baseline")]
+def test_the_baseline_deltas_add_requirements_only() -> None:
+    baseline = _baseline()
     for name in CAPABILITIES:
-        delta = (baseline / "specs" / name / "spec.md").read_text(encoding="utf-8")
-        headers = re.findall(r"^## (.*)$", delta, re.M)
+        delta = baseline / "specs" / name / "spec.md"
+        headers = re.findall(r"^## (.*)$", delta.read_text(encoding="utf-8"), re.M)
         assert headers == ["ADDED Requirements"], (name, headers)
-        spec = (SPECS / name / "spec.md").read_text(encoding="utf-8")
-        assert [r["title"] for r in parse(baseline / "specs" / name / "spec.md")] == [
-            r["title"] for r in parse(SPECS / name / "spec.md")
-        ]
-        assert spec.count("#### Scenario:") == delta.count("#### Scenario:")
+        for requirement in parse(delta):
+            assert ID_IN_TITLE.match(str(requirement["title"])), (name, requirement["title"])
 
 
 def test_the_baseline_proposal_has_the_mapping_the_conflicts_and_the_owner_steps() -> None:
-    (baseline,) = [p for p in ARCHIVE.iterdir() if p.name.endswith("42-baseline")]
-    text = (baseline / "proposal.md").read_text(encoding="utf-8")
+    text = (_baseline() / "proposal.md").read_text(encoding="utf-8")
     for heading in ("## Mapping of the old requirements", "## Conflicts", "## Owner steps"):
         assert heading in text, heading
     assert "not applied" in text.lower()

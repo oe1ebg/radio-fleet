@@ -45,7 +45,7 @@ Tests: tests/test_build_jayt.py, tests/test_hytera.py
 - **THEN** it runs in the data root
 
 ### Requirement: R13.5 A named file must exist
-The program SHALL fail with the file name when `fleet.yaml` names an own list, a base, a factory file or a template that does not exist, and SHALL NOT skip it.
+The program SHALL fail with the file name when `fleet.yaml` names an own list, a base, a factory file or a template that does not exist.
 
 Tests: tests/test_select_cli.py, tests/test_selection.py
 
@@ -57,11 +57,29 @@ Tests: tests/test_select_cli.py, tests/test_selection.py
 - **WHEN** a base is named but missing
 - **THEN** the command fails with its path in `fleet.yaml`
 
-### Requirement: R13.6 The repository has only synthetic data
-The program SHALL come with synthetic example data in `examples/` and SHALL NOT hold the owner's real data.
+### Requirement: R13.6 The repository has synthetic example data
+The program SHALL come with synthetic example data in `examples/`.
 
 Tests: tests/test_select_cli.py, tests/test_hytera.py
 
 #### Scenario: Example fleet
 - **WHEN** the example `fleet.yaml` is read
 - **THEN** it names every radio of the table and no Hytera file
+
+### Requirement: R13.7 A named file is not skipped
+The program SHALL NOT skip a file that `fleet.yaml` names and that does not exist.
+
+Tests: tests/test_select_cli.py, tests/test_selection.py
+
+#### Scenario: Missing own list
+- **WHEN** an own list is named but missing
+- **THEN** the command fails and does not go on without it
+
+### Requirement: R13.8 The repository holds no real data
+The program SHALL NOT hold the owner's real data in this repository.
+
+Tests: no test
+
+#### Scenario: Example data
+- **WHEN** the repository is checked out
+- **THEN** its data files are the synthetic files of `examples/`

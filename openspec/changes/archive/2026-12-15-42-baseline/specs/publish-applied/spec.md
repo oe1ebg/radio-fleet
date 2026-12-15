@@ -13,18 +13,14 @@ Tests: tests/test_publish.py
 - **WHEN** the profile has an `equipment_dir`
 - **THEN** the files go to that folder
 
-### Requirement: R12.2 Publish never overwrites
-The program SHALL refuse to publish when the target exists, SHALL leave it unchanged, and SHALL leave no target when a copy fails.
+### Requirement: R12.2 Publish refuses an existing target
+The program SHALL refuse to publish when the target exists.
 
 Tests: tests/test_publish.py
 
 #### Scenario: Target exists
 - **WHEN** the dated target exists
-- **THEN** publish refuses and the target is unchanged
-
-#### Scenario: Failed copy
-- **WHEN** a copy fails halfway
-- **THEN** no target is left and a later publish succeeds
+- **THEN** publish refuses
 
 ### Requirement: R12.3 Publish needs a complete build
 The program SHALL refuse to publish an unknown radio, a radio without a complete build, or a missing equipment directory.
@@ -36,14 +32,46 @@ Tests: tests/test_publish.py
 - **THEN** publish refuses
 
 ### Requirement: R12.4 Applied records the digest
-The program SHALL record the digest of the build in `applied.yaml` with `fleet applied <radio>`, keep the entries of the other radios, and print the git tag command `applied/<radio>/<date>` without running git.
+The program SHALL record the digest of the build in `applied.yaml` with `fleet applied <radio>`.
 
 Tests: tests/test_publish.py
 
 #### Scenario: Record
 - **WHEN** `fleet applied` runs for a built radio
-- **THEN** `applied.yaml` holds its digest and the output prints the tag command
+- **THEN** `applied.yaml` holds its digest
+
+### Requirement: R12.5 An existing target stays unchanged
+The program SHALL leave an existing target unchanged when it refuses to publish.
+
+Tests: tests/test_publish.py
+
+#### Scenario: Target exists
+- **WHEN** the dated target exists
+- **THEN** the target is unchanged
+
+### Requirement: R12.6 A failed copy leaves no target
+The program SHALL leave no target when a copy fails.
+
+Tests: tests/test_publish.py
+
+#### Scenario: Failed copy
+- **WHEN** a copy fails halfway
+- **THEN** no target is left and a later publish succeeds
+
+### Requirement: R12.7 Applied keeps the other radios
+The program SHALL keep the entries of the other radios in `applied.yaml`.
+
+Tests: tests/test_publish.py
 
 #### Scenario: Other radios
 - **WHEN** `applied.yaml` has another radio
 - **THEN** its entry stays
+
+### Requirement: R12.8 Applied prints the tag command
+The program SHALL print the git tag command `applied/<radio>/<date>` without running git.
+
+Tests: tests/test_publish.py
+
+#### Scenario: Tag command
+- **WHEN** `fleet applied` runs
+- **THEN** the output prints the tag command and runs no git

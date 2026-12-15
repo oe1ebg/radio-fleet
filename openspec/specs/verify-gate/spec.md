@@ -20,13 +20,13 @@ Tests: tests/test_build.py, tests/test_build_jayt.py, tests/test_hytera.py, test
 - **THEN** the CSV check runs on the file before it is kept
 
 ### Requirement: R10.2 A failed check fails the build
-The program SHALL fail the build for a radio whose check fails, SHALL exit with a non-zero status, SHALL name the radio and the message of the tool, and SHALL NOT leave the output of that radio.
+The program SHALL fail the build for a radio whose check fails.
 
 Tests: tests/test_build.py, tests/test_build_jayt.py, tests/test_hytera.py, tests/test_ft5d.py
 
 #### Scenario: Failing fake check
 - **WHEN** a fake check fails
-- **THEN** the exit status is 1, the message names the radio and its output is removed
+- **THEN** the build for that radio fails
 
 ### Requirement: R10.3 A verified file only
 The program SHALL write the output of a radio to `build/<radio>/` only after its check has passed.
@@ -37,14 +37,55 @@ Tests: tests/test_build.py, tests/test_build_jayt.py
 - **WHEN** the check passes
 - **THEN** the file is in `build/<radio>/`
 
-### Requirement: R10.4 The dmrconf adapter reports the refusal
-The program SHALL give the message of `dmrconf` without colours when it refuses a file, the exit status when it says nothing, and `not installed` when `dmrconf` is missing.
+### Requirement: R10.4 The dmrconf adapter gives the message without colours
+The program SHALL give the message of `dmrconf` without colours when it refuses a file.
 
 Tests: tests/test_dmrconf.py
 
 #### Scenario: Refusal
 - **WHEN** `dmrconf verify` prints a message and fails
 - **THEN** the error holds the message without colours
+
+### Requirement: R10.5 A failed check gives a non-zero status
+The program SHALL exit with a non-zero status when the check of a radio fails.
+
+Tests: tests/test_build.py, tests/test_build_jayt.py, tests/test_hytera.py, tests/test_ft5d.py
+
+#### Scenario: Failing fake check
+- **WHEN** a fake check fails
+- **THEN** the exit status is 1
+
+### Requirement: R10.6 A failed check names the radio and the message
+The program SHALL name the radio and the message of the tool when a check fails.
+
+Tests: tests/test_build.py, tests/test_build_jayt.py, tests/test_hytera.py, tests/test_ft5d.py
+
+#### Scenario: Failing fake check
+- **WHEN** a fake check fails
+- **THEN** the message names the radio and the message of the check
+
+### Requirement: R10.7 A failed check leaves no output
+The program SHALL NOT leave the output of a radio whose check fails.
+
+Tests: tests/test_build.py, tests/test_build_jayt.py, tests/test_hytera.py, tests/test_ft5d.py
+
+#### Scenario: Failing fake check
+- **WHEN** a fake check fails
+- **THEN** the output of that radio is removed
+
+### Requirement: R10.8 The dmrconf adapter gives the exit status
+The program SHALL give the exit status of `dmrconf` when it refuses a file and says nothing.
+
+Tests: tests/test_dmrconf.py
+
+#### Scenario: Silent refusal
+- **WHEN** `dmrconf verify` fails without a message
+- **THEN** the error holds the exit status
+
+### Requirement: R10.9 A missing dmrconf is reported
+The program SHALL report `not installed` when `dmrconf` is missing.
+
+Tests: tests/test_dmrconf.py
 
 #### Scenario: Missing
 - **WHEN** `dmrconf` is not installed

@@ -38,10 +38,19 @@ Tests: tests/test_ft5d.py
 - **THEN** the build fails and names the radio
 
 ### Requirement: R7.4 The CSV is checked
-The program SHALL check the CSV rows and columns after the render and SHALL fail the build when a row cannot be taken by the radio.
+The program SHALL check the CSV rows and columns after the render.
 
 Tests: tests/test_ft5d.py
 
 #### Scenario: Bad row
 - **WHEN** a row has a value that the radio cannot take
 - **THEN** the check refuses it
+
+### Requirement: R7.5 A bad row fails the build
+The program SHALL fail the build when a row cannot be taken by the radio.
+
+Tests: tests/test_ft5d.py
+
+#### Scenario: Bad row
+- **WHEN** the check refuses a row
+- **THEN** the build fails

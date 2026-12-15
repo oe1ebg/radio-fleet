@@ -1,13 +1,13 @@
 ## ADDED Requirements
 
 ### Requirement: R1.1 Read upstream sources through memory-channels-processor
-The program SHALL read each upstream source through memory-channels-processor (MCP), pinned in `pyproject.toml`, and SHALL ask it for CSV output. The first source is `oevsv-repeater-db`; `fleet.yaml` names the others.
+The program SHALL read each upstream source through memory-channels-processor (MCP), pinned in `pyproject.toml`. The first source is `oevsv-repeater-db`; `fleet.yaml` names the others.
 
 Tests: tests/test_fetch.py
 
-#### Scenario: Fetch runs MCP with CSV output
+#### Scenario: Fetch runs MCP
 - **WHEN** `fleet fetch` runs for a source of the fleet
-- **THEN** the program calls MCP with its CSV output and writes the snapshot of that source
+- **THEN** the program calls MCP and writes the snapshot of that source
 
 #### Scenario: MCP is not installed
 - **WHEN** `fleet fetch` runs and MCP is not found
@@ -39,8 +39,8 @@ Tests: tests/test_snapshot.py
 - **WHEN** rows with equal callsign and frequency arrive in a different order
 - **THEN** the snapshot file is the same
 
-### Requirement: R1.4 Offline build from the snapshot
-The program SHALL build from the snapshot without network when `--offline` is given, and SHALL fail when the snapshot does not exist.
+### Requirement: R1.4 The fetch option --offline reads the snapshot
+The program SHALL read the existing snapshot of each source, without a call to MCP or the network, when `fleet fetch --offline` is given.
 
 Tests: tests/test_fetch.py
 
@@ -48,19 +48,60 @@ Tests: tests/test_fetch.py
 - **WHEN** `fleet fetch --offline` runs and the snapshot exists
 - **THEN** the program reads the snapshot and does not call MCP
 
-#### Scenario: Offline without a snapshot
-- **WHEN** `fleet fetch --offline` runs and the snapshot does not exist
-- **THEN** the program fails and says so
-
 ### Requirement: R1.5 A failed fetch keeps the snapshot
-The program SHALL keep the existing snapshot of a source whose fetch fails, SHALL go on with the other sources and SHALL exit with status 1.
+The program SHALL keep the existing snapshot of a source whose fetch fails.
 
 Tests: tests/test_fetch.py, tests/test_snapshot.py
 
 #### Scenario: One source fails
 - **WHEN** one of two sources fails in MCP
-- **THEN** the other source is written, the old snapshot of the failed source stays and the exit status is 1
+- **THEN** the old snapshot of the failed source stays
 
 #### Scenario: A row cannot be converted
 - **WHEN** a row has a frequency that is not a number
 - **THEN** the snapshot is not replaced and the error names the callsign
+
+### Requirement: R1.6 MCP gives CSV output
+The program SHALL ask MCP for CSV output.
+
+Tests: tests/test_fetch.py
+
+#### Scenario: CSV output
+- **WHEN** the program fetches a source
+- **THEN** the call to MCP asks for CSV output
+
+### Requirement: R1.7 Offline without a snapshot fails
+The program SHALL fail and name the source when `fleet fetch --offline` finds no snapshot for it.
+
+Tests: tests/test_fetch.py
+
+#### Scenario: Offline without a snapshot
+- **WHEN** `fleet fetch --offline` runs and the snapshot does not exist
+- **THEN** the program fails and says so
+
+### Requirement: R1.8 Select and build read snapshots only
+The program SHALL read only the snapshots in the data root when `fleet select` or `fleet build` runs. These commands never fetch. These commands have no `--offline` option.
+
+Tests: no test
+
+#### Scenario: Build with the option
+- **WHEN** `fleet build --offline` runs
+- **THEN** the program reports a usage error
+
+### Requirement: R1.9 A failed fetch does not stop the other sources
+The program SHALL go on with the other sources when a fetch of one source fails.
+
+Tests: tests/test_fetch.py
+
+#### Scenario: One source fails
+- **WHEN** one of two sources fails in MCP
+- **THEN** the other source is written
+
+### Requirement: R1.10 A failed fetch exits with status 1
+The program SHALL exit with status 1 when a fetch of any source fails.
+
+Tests: tests/test_fetch.py
+
+#### Scenario: One source fails
+- **WHEN** one of two sources fails in MCP
+- **THEN** the exit status is 1

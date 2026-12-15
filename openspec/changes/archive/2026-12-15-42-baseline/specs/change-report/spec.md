@@ -23,17 +23,13 @@ Tests: tests/test_changes.py
 - **THEN** a rebuild reports no change
 
 ### Requirement: R11.3 Channels are compared by name and field
-The program SHALL compare channels by name and by every field that the radio holds, and SHALL tell the channels of a repeated name apart by their mode and their order.
+The program SHALL compare channels by name and by every field that the radio holds.
 
 Tests: tests/test_changes.py
 
 #### Scenario: Field change
 - **WHEN** a channel changes its tone
 - **THEN** the report gives the field with its old and new value
-
-#### Scenario: Several modes
-- **WHEN** a repeater has two modes under one name
-- **THEN** the report tells them apart
 
 ### Requirement: R11.4 A radio that was not built says so
 The program SHALL say in the report that a radio is not built when its build failed or never ran.
@@ -44,14 +40,14 @@ Tests: tests/test_changes.py
 - **WHEN** a radio's build failed
 - **THEN** its section says `Not built.`
 
-### Requirement: R11.5 An unreadable record does not hide the others
-The program SHALL report an unreadable build record for its radio and SHALL go on with the other radios.
+### Requirement: R11.5 An unreadable record is reported
+The program SHALL report an unreadable build record for its radio.
 
 Tests: tests/test_changes.py
 
 #### Scenario: Broken record
 - **WHEN** one build record is unreadable
-- **THEN** the report names it and still covers the other radios
+- **THEN** the report names it
 
 ### Requirement: R11.6 A report error does not hide the build
 The program SHALL give the result of the build even when the report cannot be written.
@@ -70,3 +66,21 @@ Tests: tests/test_changes.py
 #### Scenario: Every renderer
 - **WHEN** the report covers every renderer
 - **THEN** no base path appears
+
+### Requirement: R11.8 Channels of a repeated name are told apart
+The program SHALL tell the channels of a repeated name apart by their mode and their order.
+
+Tests: tests/test_changes.py
+
+#### Scenario: Several modes
+- **WHEN** a repeater has two modes under one name
+- **THEN** the report tells them apart
+
+### Requirement: R11.9 An unreadable record does not hide the others
+The program SHALL go on with the other radios when a build record is unreadable.
+
+Tests: tests/test_changes.py
+
+#### Scenario: Broken record
+- **WHEN** one build record is unreadable
+- **THEN** the report still covers the other radios
