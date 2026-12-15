@@ -10,8 +10,10 @@ radio-fleet builds a checked CPS file for every radio of the owner from upstream
 
 ```sh
 uv sync            # once
-just ci            # the checks CI and the factory's gate run (uv sync --locked, ruff, mypy strict, zizmor, pytest)
+just ci            # the checks CI and the factory's gate run (uv sync --locked, ruff, mypy strict, zizmor, pytest, OpenSpec validation)
 just test-dmrconf  # tests marked `dmrconf`; fails instead of skipping when dmrconf is missing
+just spec <args>   # the pinned OpenSpec CLI (needs Node and npm; telemetry off)
+just spec-validate # validate all specifications and changes in strict mode
 uv run fleet --help
 ```
 
@@ -19,10 +21,11 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
 
 ## Rules
 
-- **Trace work to the spec.** Every change serves a requirement (`R1`..`R14`, `G1`, `G2`) of `SPEC.md`. Name it in the commit body and the PR. Work that serves none is out of scope: stop and say so.
-- **G1: never talk to a radio.** No code opens a serial port, a USB device or a radio tool's write command. External tools are called only to export, import, convert or check files.
+- **Trace work to the spec.** Every change serves a requirement of `openspec/specs/` (an ID such as `R5.2`, or a capability `R1`..`R14`) or one of the rules `G1`, `G2` of `SPEC.md`. Name it in the commit body and the PR. Work that serves none is out of scope: stop and say so.
+- **G1: never talk to a radio.** No code opens a serial port, a USB device or a radio tool's write command. External tools are called only to export, import, convert or check files. Writing a file to a radio is the owner's manual step in qdmr, CHIRP, ADMS, jayt or the Hytera tool.
 - **G2: data policy.**
   - This repository is public. The owner's real data (own lists, overrides, `fleet.yaml`, qdmr bases, home locator, DMR ID) lives in their private data repository (R13), never here. Example data in `examples/` is synthetic.
+  - The owner's data repository may commit own lists, talkgroups, overrides, DMR templates, upstream snapshots (CC BY 4.0: keep the source columns), the owner's contact list, the radioid.net snapshot, qdmr base files, `fleet.yaml` and `applied.yaml`. The radioid.net snapshot holds callsigns and names of persons and is never copied to this repository.
   - Never commit:
     - Hytera `.rcdx` files or anything decoded from them;
     - radio images (`.img`, `.rdt`, `.FT3185`, `.FTX-1`, `.ft5d`);
@@ -38,6 +41,20 @@ Python 3.12, uv. Runtime dependencies: memory-channels-processor (git, pinned ta
 - **Commits:** Conventional Commits (`feat(render): ...`). Small PRs, one plan step each. Never merge, never force-push. Merging is the owner's step.
 - **Dependabot exception:** the owner's standing authorization lets Dependabot's minor and patch updates (GitHub Actions, uv) merge through the merge queue of `main` by themselves, when `ci-result` passes (`.github/workflows/dependabot-automerge.yml`). It covers these updates only. Major updates and all other pull requests wait for the owner.
 
+## Specifications (OpenSpec)
+
+The requirements are in `openspec/specs/`: one capability for each of R1 to R14, each rule with an ID `R<n>.<m>`, scenarios and a Tests line. `SPEC.md` has the goal, the radios and the rules G1 and G2. A specification never overrides G1 or G2.
+
+The cycle of a change that adds or changes behavior:
+
+1. Read the capabilities that the change touches.
+2. Write the change with `just spec new change <issue-number>-<slug>`. Add a delta specification for each capability, a proposal and tasks.
+3. Implement the tasks. Each commit names the IDs that it serves.
+4. Run `just spec-validate` and `just ci`.
+5. Archive the change with `just spec archive <issue-number>-<slug> --yes`, in the same pull request.
+
+A change without new behavior (a fix of a defect, a refactor, a dependency update, documentation) needs no OpenSpec change.
+
 ## Layout
 
 A data root (R13) has `fleet.yaml`, `sources/`, `snapshots/`, `bases/`, `applied.yaml` and `build/`. The CLI takes it from `--data`, else `FLEET_DATA`, else the current directory. Tests that read example data use `examples/`.
@@ -46,5 +63,8 @@ A data root (R13) has `fleet.yaml`, `sources/`, `snapshots/`, `bases/`, `applied
 examples/                synthetic data root: fleet.yaml, sources/, snapshots/, bases/
 src/radio_fleet/         package; render/ holds one module per output
 tests/                   data-free tests
+openspec/                specifications (specs/) and archived changes (changes/archive/)
+.agents/skills/          OpenSpec agent skills, linked from .claude/skills/
+package.json             pins the OpenSpec CLI (development only)
 .archon/                 factory.json: the factory descriptor (see docs/PLAN.md)
 ```

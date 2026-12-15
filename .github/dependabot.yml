@@ -1,8 +1,10 @@
 # Keeps the pinned tooling current: GitHub Actions (pinned to commit SHAs with a
-# version comment) and the Python environment (pyproject.toml + uv.lock).
+# version comment), the Python environment (pyproject.toml + uv.lock) and the
+# OpenSpec CLI (package.json + package-lock.json, development only).
 # Minor and patch updates are grouped into one PR per ecosystem; major updates
-# get their own PR. Minor and patch PRs go into the merge queue by themselves
-# (.github/workflows/dependabot-automerge.yml).
+# get their own PR. Minor and patch PRs for GitHub Actions and uv go into the
+# merge queue by themselves (.github/workflows/dependabot-automerge.yml). Every
+# npm PR, security updates included, waits for the owner.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -19,4 +21,12 @@ updates:
       interval: weekly
     groups:
       python-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
         update-types: [minor, patch]

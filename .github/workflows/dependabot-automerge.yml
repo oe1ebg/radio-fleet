@@ -1,8 +1,9 @@
 name: Dependabot auto-merge
 
-# Puts Dependabot's minor and patch updates into the merge queue of main with
-# auto-merge. The queue merges them only when `ci-result` passes on top of main.
-# Major updates wait for the owner. The owner can always stop it: "Disable
+# Puts Dependabot's minor and patch updates of GitHub Actions and uv into the
+# merge queue of main with auto-merge. The queue merges them only when `ci-result`
+# passes on top of main. Major updates and all npm updates, security updates
+# included, wait for the owner. The owner can always stop it: "Disable
 # auto-merge" on the PR. This is the owner's standing authorization for these
 # Dependabot updates only (AGENTS.md).
 #
@@ -38,8 +39,10 @@ jobs:
 
       - name: Enable auto-merge (minor, patch)
         if: >-
-          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
-          steps.meta.outputs.update-type == 'version-update:semver-patch'
+          (steps.meta.outputs.package-ecosystem == 'github_actions' ||
+           steps.meta.outputs.package-ecosystem == 'uv') &&
+          (steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+           steps.meta.outputs.update-type == 'version-update:semver-patch')
         env:
           GH_TOKEN: ${{ secrets.DEPENDABOT_ENQUEUE_TOKEN || github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}

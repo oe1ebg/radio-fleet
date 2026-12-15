@@ -12,7 +12,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Same commands as `just ci`.
+  # Same commands as `just ci`, without `just spec-validate` (job spec).
   test:
     name: test
     runs-on: ubuntu-latest
@@ -68,12 +68,27 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest -q -m dmrconf
 
+  # Same commands as `just spec-validate`: the pinned OpenSpec CLI from package-lock.json,
+  # with the Node of the runner image.
+  spec:
+    name: spec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: ./node_modules/.bin/openspec validate --all --strict --no-interactive
+        env:
+          OPENSPEC_TELEMETRY: "0"
+          DO_NOT_TRACK: "1"
+
   # The one required check of the main ruleset: it passes only when every job above passed.
   # It also runs when a job failed or was skipped, so the queue never waits for it.
   ci-result:
     name: ci-result
     if: always()
-    needs: [test, zizmor, dmrconf]
+    needs: [test, zizmor, dmrconf, spec]
     runs-on: ubuntu-latest
     steps:
       - name: All jobs passed
