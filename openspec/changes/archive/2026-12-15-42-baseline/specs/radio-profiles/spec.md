@@ -146,13 +146,13 @@ Tests: tests/test_power.py, tests/test_selection.py
 - **THEN** the renderer writes its own default for High
 
 ### Requirement: R4.14 A profile power can be the radio's own value
-The program SHALL write a `power` of a profile that is neither a level nor watts but a value that the renderer knows, such as `LOW2`, for every channel. Such a profile takes no `power_levels`.
+The program SHALL write a `power` of a profile that is neither a level nor watts but a value that the renderer knows, such as `LOW2`, for every channel that sets no power of its own. Such a profile takes no `power_levels`.
 
 Tests: tests/test_power.py, tests/test_selection.py
 
 #### Scenario: A fixed value
 - **WHEN** a jayt profile gives `power: LOW2`
-- **THEN** every channel of the radio gets `LOW2`
+- **THEN** every channel of the radio that sets no power gets `LOW2`
 
 #### Scenario: A fixed value with levels
 - **WHEN** a profile gives such a `power` and `power_levels`
@@ -193,3 +193,12 @@ Tests: tests/test_selection.py
 #### Scenario: Long name
 - **WHEN** the pattern gives a name longer than the name length
 - **THEN** the name is cut to the name length
+
+### Requirement: R4.19 A channel power conflicts with a fixed profile power
+The program SHALL refuse the selection and the build, and name the profile, when a channel, an override or a template entry sets a power for a radio whose profile has a fixed `power`.
+
+Tests: tests/test_selection.py
+
+#### Scenario: Channel power with a fixed profile power
+- **WHEN** a profile gives `power: LOW2` and a channel sets its own power
+- **THEN** `fleet select` and `fleet build` fail and name the profile

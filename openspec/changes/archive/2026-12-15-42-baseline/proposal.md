@@ -72,7 +72,7 @@ Each rule bullet and each Accept sentence of `SPEC.md` before this change, with 
 | R4 rule: capability | radio-profiles | R4.2, R4.15 |
 | R4 rule: region and exclusions | radio-profiles | R4.3 |
 | R4 rule: zone and scan-list rules | radio-profiles | R4.5, R4.17 |
-| R4 rule: power as a level or watts | radio-profiles | R4.6, R4.7, R4.9, R4.10, R4.13, R4.14 (see conflicts) |
+| R4 rule: power as a level or watts | radio-profiles | R4.6, R4.7, R4.9, R4.10, R4.13, R4.14, R4.19 (see conflicts) |
 | R4 rule: stepped power range | radio-profiles | R4.8 (see conflicts) |
 | R4 rule: data root with watts builds unchanged | radio-profiles | R4.11 |
 | R4 rule: naming | radio-profiles | R4.12, R4.18 |
@@ -158,7 +158,7 @@ Where `SPEC.md`, the docs or a test disagree with the code, the requirement foll
 | R3.7 | An override can set or clear any R2 field. | An override cannot clear the name, the frequencies, the mode or the receive-only flag, and cannot set the source. |
 | R4.2 | A limit that is not given means no limit. | The channel limit and the name length are required. Zone and scan-list limits are optional. |
 | R1.8 | `--offline` builds from the snapshot. | Only `fleet fetch` has `--offline`. `fleet build --offline` is a usage error. `fleet select` and `fleet build` always read snapshots only. |
-| R4.6, R4.10, R4.13, R4.14 | A level maps through `power_levels`, and a level without a value fails. | The qdmr, jayt and Hytera renderers have default values for levels that the profile leaves out, so High resolves without `power_levels`. A profile `power` can be a fixed value of the radio, such as `LOW2`. |
+| R4.6, R4.10, R4.13, R4.14 | A level maps through `power_levels`, and a level without a value fails. | The qdmr, jayt and Hytera renderers have default values for levels that the profile leaves out, so High resolves without `power_levels`. A profile `power` can be a fixed value of the radio, such as `LOW2`. A channel that sets its own power with such a profile fails the selection and the build (R4.19). |
 | R4.8 | A stepped range of watts with `power_range`. | `fleet.yaml` refuses `power_range` for every renderer. Only the rounding rule exists and is tested on its own. |
 | R5.8 | Keep its settings and every hand-made object. | The base is read and written again with a YAML library, so comments of the base are not kept. |
 | R5.7 | `dmrconf verify -R <radio>` | The program calls `dmrconf verify --radio <radio>`. |
@@ -167,7 +167,7 @@ Where `SPEC.md`, the docs or a test disagree with the code, the requirement foll
 | R7.2, R7.3 | Banks from the profile. | More than 24 zones, a DCS channel, a different RX tone or a repeated name fails the whole build. |
 | R8.1 | `jayt import --format ... --template BASE` | The adapter calls import without `--format`. |
 | R8.2 | The renderer edits only the channel part of the document. | The renderer writes the whole document again and keeps its other keys. It builds the FT-3185 slots from scratch. |
-| R8.3 | An FTX-1 profile or channel takes no power key. | `fleet.yaml` loads the profile keys and the build refuses them. A channel's level is set to none and the build succeeds. |
+| R8.3 | An FTX-1 profile or channel takes no power key. | `fleet.yaml` loads the profile keys and the build refuses them. A channel's level Max, High, Low or Min is set to none and the build succeeds. Mid has no jayt default, so it fails the build. |
 | R9.2 | A lossless YAML document. | The renderer reads the document as YAML 1.1 and drops comments. |
 | R9.1 | A later tool replaces the command lines without a change to the code. | `fleet.yaml` must name exactly the placeholders of the adapter, so a tool with other files needs a code change. |
 | R9.5 | When another contact has the cut name, it ends in its number. | The number is added only when the program cut the name. A name that another number has, uncut, is refused (R9.9). |

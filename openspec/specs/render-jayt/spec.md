@@ -38,7 +38,7 @@ Tests: tests/test_build_jayt.py
 - **THEN** the build fails
 
 #### Scenario: Channel with power
-- **WHEN** an FTX-1 channel has a power level
+- **WHEN** an FTX-1 channel has the power level Max, High, Low or Min
 - **THEN** the build succeeds and the output has no power for it
 
 ### Requirement: R8.4 FTX-1 carries FM and C4FM
