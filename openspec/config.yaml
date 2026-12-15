@@ -1,0 +1,47 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  radio-fleet builds a checked CPS file for every radio of the owner from
+  upstream repeater lists (through memory-channels-processor) and the owner's
+  own lists. One build gives one output per radio and a change report.
+
+  The owner's data lives in a data root: fleet.yaml, sources/, snapshots/,
+  bases/, applied.yaml and build/. The data root is a separate private
+  repository. This repository has only synthetic data (examples/).
+
+  External tools (qdmr/dmrconf, jayt, the owner's Hytera tool) are external
+  command-line programs. Each one is called through one adapter, with a fake
+  adapter for tests. A specification describes the adapter's contract, not the
+  tool's internals. The Hytera tool is named by its role only.
+
+  Rules that no specification overrides:
+  - G1: radio-fleet never talks to a radio. Nothing in it opens a serial or
+    USB port. Writing a file to a radio is the owner's manual step.
+  - G2: this repository is public. It holds code, tests and synthetic example
+    data only: no real own list, override, home locator, DMR ID, base file,
+    radio image, build output, secret or radioid.net snapshot. Tests use
+    synthetic data only.
+
+  The requirement IDs R1 to R14 and the rule names G1 and G2 are stable. A
+  requirement title starts with the ID R<n>.<m>, where R<n> is the capability's
+  number in the table of SPEC.md. Do not renumber an ID that exists.
+
+rules:
+  proposal:
+    - Name the issue number and the capabilities that the change adds or changes.
+    - State what is out of scope.
+    - Write for the owner in short, active sentences.
+  specs:
+    - Write what the program does now or must do, not how the code is built.
+    - One rule per requirement, with SHALL or SHALL NOT. Split a sentence that holds two rules.
+    - Start the requirement title with its ID, for example "R5.2 Generated objects carry the gen_ prefix". IDs are unique in all capabilities.
+    - Give each requirement at least one scenario with WHEN and THEN.
+    - "Give each requirement exactly one Tests line, as the last line of its text before the scenarios, in the form \"Tests: tests/test_x.py, tests/test_y.py\" or \"Tests: no test\"."
+    - A file named in a Tests line exists under tests/.
+    - Scenarios use synthetic data only. Never write a real list name, a callsign of a person, a locator, a DMR ID or a local path.
+    - Never say that a program opens a port or writes to a radio (G1).
+  design:
+    - Record a decision with its reason. Leave out a design.md when the capability has no such decision.
+  tasks:
+    - One task per step. Name the requirement IDs that it serves.

@@ -29,6 +29,7 @@
 
 ## Project
 
-- [Specification](../SPEC.md)
+- [Specification](../SPEC.md): the goal, the radios and the rules G1 and G2
+- [Requirements as capabilities](../openspec/specs/): one capability for each of R1 to R14
 - [Plan](PLAN.md)
 - [Rules for contributors](../AGENTS.md)

@@ -21,3 +21,6 @@ memory_channels_processor_cache.sqlite
 *.pcapng
 secrets*.yaml
 *.secrets.yaml
+
+# Node packages of the specification tools
+node_modules/

@@ -1,0 +1,102 @@
+## ADDED Requirements
+
+### Requirement: R9.1 The Hytera tool is configured, not named
+The program SHALL call the Hytera tool only through the command lines of `tools.hytera` in the data-root `fleet.yaml`, and SHALL NOT name the tool or its scripts in the repository.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Placeholders
+- **WHEN** the adapter runs a command line
+- **THEN** it fills the placeholders with absolute paths and runs in the data root
+
+#### Scenario: The example fleet
+- **WHEN** the example `fleet.yaml` is read
+- **THEN** it names no Hytera file
+
+### Requirement: R9.2 Export, edit, import with a post-check
+The program SHALL export the base to a YAML document, edit it, import it to rebuild the file with the secrets of the base and the defaults of the factory file, and SHALL keep only a file that the import's post-check passed.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Build
+- **WHEN** the build runs with a fake tool
+- **THEN** it exports, edits and imports, and keeps only the checked file
+
+#### Scenario: Failing post-check
+- **WHEN** the import's post-check fails
+- **THEN** the build fails, names the radio and removes its output
+
+### Requirement: R9.3 Edit digital and analog channels, contacts, groups and zones
+The program SHALL edit the digital and analog channels, the contacts, the RX group lists and the zones of the document, and SHALL leave every other table unchanged.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Edited tables
+- **WHEN** the render runs
+- **THEN** the channel, contact, group and zone tables hold the selection
+
+#### Scenario: Other tables
+- **WHEN** the render runs
+- **THEN** everything else is equal to the export
+
+### Requirement: R9.4 Channel names are unique per mode
+The program SHALL end the name of the second channel of one mode with the same name in ` 2`, the third in ` 3` and so on, cut to the name length.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Two DMR repeaters of one callsign
+- **WHEN** two DMR channels have one name
+- **THEN** the second ends in ` 2`
+
+#### Scenario: Cut to make room
+- **WHEN** a name is at the name length
+- **THEN** it is cut so that the number fits
+
+### Requirement: R9.5 Contact names are cut to the name length
+The program SHALL cut the name of a new contact to the name length, and SHALL end a name that it had to cut in the number of the contact when another contact has the cut name.
+
+Tests: tests/test_hytera.py, tests/test_contacts.py
+
+#### Scenario: Long talkgroup name
+- **WHEN** a talkgroup name is longer than the name length
+- **THEN** the contact has the cut name
+
+#### Scenario: Cut name is taken
+- **WHEN** another contact has the cut name
+- **THEN** the new contact ends in its number
+
+### Requirement: R9.9 A name taken by another number is refused
+The program SHALL refuse a name that a base contact has with another number, and SHALL NOT reuse that contact.
+
+Tests: tests/test_contacts.py
+
+#### Scenario: Same name, other number
+- **WHEN** a base contact has the name of a new contact and another number
+- **THEN** the render is refused with a message that the name is not that private call
+
+### Requirement: R9.6 No secret leaves the base
+The program SHALL NOT write a secret or the path of a base file to a committed file, to a `build/` log or to the terminal.
+
+Tests: tests/test_hytera.py, tests/test_changes.py
+
+#### Scenario: Report
+- **WHEN** the change report is written
+- **THEN** it holds no base path
+
+### Requirement: R9.7 A tool failure is reported
+The program SHALL fail with the message of the tool when it fails, and SHALL say that it cannot run when the tool is missing.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Missing tool
+- **WHEN** the tool is not installed
+- **THEN** the message says that it cannot run it
+
+### Requirement: R9.8 Refuse an export that is not a codeplug
+The program SHALL refuse an export that is not a codeplug document, and a channel that the file cannot take.
+
+Tests: tests/test_hytera.py
+
+#### Scenario: Bad export
+- **WHEN** the export has no channel tables
+- **THEN** the render is refused
