@@ -23,6 +23,7 @@ class Renderer(StrEnum):
     CHIRP = "chirp"
     FT5D = "ft5d"
     JAYT = "jayt"
+    CHIRP_IMAGE = "chirp-image"
     HYTERA = "hytera"
 
 
@@ -68,6 +69,9 @@ _POWER_VALUES: Mapping[Renderer, _PowerValues] = {
     ),
     Renderer.CHIRP: _PowerValues("watts, such as 5W", lambda _: False, {}, lambda _, watts: str(watts)),
     Renderer.JAYT: _PowerValues(_names(_JAYT_POWERS), lambda value: value.upper() in _JAYT_POWERS, _JAYT_LEVELS, None),
+    Renderer.CHIRP_IMAGE: _PowerValues(
+        _names(_JAYT_POWERS), lambda value: value.upper() in _JAYT_POWERS, _JAYT_LEVELS, None
+    ),
     Renderer.HYTERA: _PowerValues(
         _names(_HYTERA_POWERS),
         lambda value: value in _HYTERA_POWERS,
@@ -237,6 +241,8 @@ class Fleet:
     jayt: Tool | None = None
     hytera: Commands | None = None
     equipment: Path | None = None
+    chirp: Tool | None = None
+    """The Python interpreter of the separate CHIRP install and the CHIRP commit it was installed from."""
 
     @property
     def contact_countries(self) -> frozenset[str]:
@@ -278,11 +284,12 @@ def load(path: Path, data_root: Path) -> Fleet:
     if not sources:
         raise fields["sources"].error("name at least one source")
     radios = {radio_id: _radio(radio_id, node, data_root) for radio_id, node in fields["radios"].entries().items()}
-    tools = fields["tools"].fields((), ["jayt", "hytera"]) if "tools" in fields else {}
+    tools = fields["tools"].fields((), ["jayt", "hytera", "chirp"]) if "tools" in fields else {}
     jayt = _tool(tools["jayt"], data_root) if "jayt" in tools else None
+    chirp = _tool(tools["chirp"], data_root) if "chirp" in tools else None
     hytera = _commands(tools["hytera"]) if "hytera" in tools else None
     equipment = data_root / fields["equipment"].text() if "equipment" in fields else None
-    return Fleet(str(path), sources, radios, jayt, hytera, equipment)
+    return Fleet(str(path), sources, radios, jayt, hytera, equipment, chirp)
 
 
 _COMMIT = re.compile(r"[0-9a-f]{7,40}")

@@ -38,7 +38,7 @@
 
    `equipment` in `fleet.yaml` names the directory, relative to the data root, and the directory must exist. Give a radio `equipment_dir`, such as `equipment_dir: baofeng/uv5r-mini`, to publish into a directory of your own layout inside it. `fleet publish` never overwrites a file: if that date's directory exists, it refuses. Remove or rename the old directory yourself if you want to publish again on the same day.
 
-5. Write the published file to the radio with the radio's software (qdmr, CHIRP, ADMS, jayt or the Hytera tool). See [Build and import per radio family](build-and-import.md).
+5. Write the published file to the radio with the radio's software (qdmr, CHIRP, ADMS, jayt or the Hytera tool); download from and upload to the radio are your steps in that software. See [Build and import per radio family](build-and-import.md).
 
 6. Record the build as applied:
 

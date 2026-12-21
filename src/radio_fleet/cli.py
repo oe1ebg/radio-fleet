@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from radio_fleet import __version__, build, changes, fleet, publish, radioid, snapshot, sources
+from radio_fleet.chirp_tool import Chirp, ChirpCli
 from radio_fleet.config import ConfigError
 from radio_fleet.dmrconf import Dmrconf, DmrconfCli
 from radio_fleet.hytera_tool import HyteraCli, HyteraTool
@@ -26,6 +27,7 @@ def main(
     dmrconf: Dmrconf | None = None,
     jayt: Jayt | None = None,
     hytera: HyteraTool | None = None,
+    chirp: Chirp | None = None,
     today: date | None = None,
     radioid_dump: Downloader | None = None,
 ) -> int:
@@ -117,9 +119,11 @@ def main(
             jayt = JaytCli(the_fleet.jayt.path, the_fleet.jayt.commit)
         if hytera is None and the_fleet.hytera is not None:
             hytera = HyteraCli(the_fleet.hytera.export, the_fleet.hytera.import_, data_root)
+        if chirp is None and the_fleet.chirp is not None:
+            chirp = ChirpCli(the_fleet.chirp.path, the_fleet.chirp.commit)
         build_dir = data_root / "build"
         try:
-            output = build.build(selection, own, build_dir, dmrconf or DmrconfCli(), McpCli(), jayt, hytera)
+            output = build.build(selection, own, build_dir, dmrconf or DmrconfCli(), McpCli(), jayt, hytera, chirp)
         except build.BuildError as error:
             print(f"fleet build: {args.radio}: {error}", file=sys.stderr)
             output = None

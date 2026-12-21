@@ -16,7 +16,7 @@ Paths in the file are relative to the data root, also when `--fleet` names a fil
 |---|---|---|---|
 | `sources` | list of strings | yes | The memory-channels-processor sources, at least one, such as `oevsv-repeater-db`. Each one has a snapshot `snapshots/<source>.csv`. |
 | `radios` | mapping | yes | One profile per radio. The key is the radio id. |
-| `tools` | mapping | no | `jayt` and `hytera`. |
+| `tools` | mapping | no | `jayt`, `chirp` and `hytera`. |
 | `equipment` | string | no | The directory that `fleet publish` copies to, as `<equipment>/<equipment_dir>/generated/<date>/`. `fleet publish` needs it, and it must exist. |
 
 ## `tools`
@@ -24,6 +24,8 @@ Paths in the file are relative to the data root, also when `--fleet` names a fil
 | Key | Type | Meaning |
 |---|---|---|
 | `tools.jayt.path` | string | The jayt executable, relative to the data root or absolute. A bare name such as `jayt` is the file in the data root, not a `PATH` lookup. |
+| `tools.chirp.path` | string | The Python interpreter of the separate CHIRP install, relative to the data root or absolute. A bare name is the file in the data root, not a `PATH` lookup, and a symbolic link is not resolved, so the interpreter of a virtual environment keeps its environment. One install serves every `chirp-image` radio. |
+| `tools.chirp.commit` | string | The CHIRP commit the install was made from: 7 to 40 lowercase hex digits. Quote it. |
 | `tools.jayt.commit` | string | The git commit jayt was built from: 7 to 40 lowercase hex digits. Quote it, so YAML reads it as text. |
 | `tools.hytera.export` | list of strings | The export command line of the Hytera tool. It must name exactly `{base}` and `{document}`. |
 | `tools.hytera.import` | list of strings | The import command line. It must name exactly `{document}`, `{output}`, `{base}` and `{factory}`. |
@@ -35,10 +37,10 @@ The Hytera command lines run in the data root. A placeholder can be a whole argu
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `model` | string | yes | The radio model, shown in the output and the change report. |
-| `renderer` | string | yes | `qdmr`, `chirp`, `ft5d`, `jayt` or `hytera`. |
+| `renderer` | string | yes | `qdmr`, `chirp`, `ft5d`, `jayt`, `chirp-image` or `hytera`. `chirp-image` builds an FT-3185 or FTX-1 file through CHIRP; `chirp` is the generic CSV renderer. |
 | `capability` | mapping | yes | What the radio can carry. |
 | `region` | mapping | yes | Which upstream channels the radio gets. |
-| `base` | string | qdmr, jayt, hytera | The base file. qdmr: the base codeplug YAML. jayt: the radio file. hytera: the `.rcdx` file. |
+| `base` | string | qdmr, jayt, chirp-image, hytera | The base file. qdmr: the base codeplug YAML. jayt and chirp-image: the radio file (an FTX-1 base is the SD card memory list or the USB image). Never commit it. hytera: the `.rcdx` file. |
 | `dmrconf_radio` | string | qdmr | The radio key of `dmrconf verify --radio`. Only the `qdmr` renderer takes it. |
 | `factory` | string | hytera | An unmodified factory `.rcdx` image. Only the `hytera` renderer takes it. |
 | `own_lists` | list of strings | no | The own lists, by name, in order. Default: none. |
@@ -166,7 +168,7 @@ When the radio's watts differ from the watts a channel asks for, the selection r
 |---|---|---|
 | `qdmr` | watts, or `Max`, `High`, `Mid`, `Low`, `Min` | the level itself |
 | `chirp` | watts. Every channel needs a power. | no value |
-| `jayt` | `LOW`, `LOW2`, `LOW3`, `HIGH`, in any case; no watts | `Max` and `High`: `HIGH`; `Low` and `Min`: `LOW`; `Mid`: no value |
+| `jayt`, `chirp-image` | `LOW`, `LOW2`, `LOW3`, `HIGH`, in any case; no watts | `Max` and `High`: `HIGH`; `Low` and `Min`: `LOW`; `Mid`: no value |
 | `hytera` | watts, or `High`, `Middle`, `Low` | `Max` and `High`: `High`; `Mid`: `Middle`; `Low` and `Min`: `Low` |
 | `ft5d` | none: the FT5D renderer writes no power, and `power` takes only a level or watts | |
 
@@ -201,6 +203,7 @@ naming:
 | `chirp` | FM | `power` in watts, or `power` and `power_levels` in watts | no | yes, as `Skip`: a channel that no scan list takes is skipped | `Duplex` `off` |
 | `ft5d` | FM, C4FM | memory-channels-processor (installed with radio-fleet) | yes, as banks 1 to 24 | no | dropped |
 | `jayt` | FT-3185: FM; FTX-1: FM, C4FM | `base`, `tools.jayt` | no; an FTX-1 reports each zone as dropped | no | dropped |
+| `chirp-image` | FT-3185: FM; FTX-1: FM, C4FM; what the CHIRP driver lists | `base`, `tools.chirp` | no; an FTX-1 reports each zone as dropped | no | dropped |
 | `hytera` | FM, DMR | `base`, `factory`, `tools.hytera` | yes | no | dropped |
 
 The `chirp` renderer fills three more columns:

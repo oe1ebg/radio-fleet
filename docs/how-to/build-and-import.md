@@ -94,6 +94,30 @@ The FT5D renderer carries FM and C4FM. An FM and a C4FM channel with the same na
 - an RX tone that differs from the TX tone
 - more than 24 zones
 
+## Yaesu FT-3185 and FTX-1: CHIRP
+
+Needs: a separate CHIRP install whose driver opens the radio's file. For the FT-3185 the install is pinned to the fork's branch by its commit until the driver is upstream; for both radios the commit must have both drivers.
+
+1. Name the install in `fleet.yaml`: the Python interpreter of the install (relative to the data root, or absolute) and the commit it was installed from:
+
+   ```yaml
+   tools:
+     chirp: {path: tools/chirp-venv/bin/python, commit: 'abc1234'}
+   ```
+
+2. Set `renderer: chirp-image` and `base` to the radio file. An FTX-1 base is the SD card memory list file or the USB image. Give an absolute or git-ignored path, never a committed file. The other keys mean the same as for `renderer: jayt`.
+3. Build:
+
+   ```sh
+   fleet build --radio ft3185
+   ```
+
+4. Write `build/ft3185/ft3185<suffix of the base>` to the radio yourself, with CHIRP. Download from and upload to the radio are your steps in CHIRP; radio-fleet only handles files.
+
+The build runs the interpreter with a small script of radio-fleet (`python -I`) four times: it reads the features of the driver that opens the base, writes the memories into a copy of the base in a temporary directory, reads that copy back, and reads the base for its special memories. It replaces the ordinary memories with the selection from the first memory of the driver, and keeps the special memories and the settings. Every memory must read back as written, and the special memories must equal those of the base. Only then the file is copied to `build/<radio>/`. A difference fails the build with the memory, the field, the written value and the value read.
+
+What the driver does not list is dropped with a reason that names CHIRP (mode, tone, DCS code, duplex, power label, name length or character, step, skip, frequency, or a memory beyond the driver's count). A channel without its own `step` gets a step that the driver lists and that its frequency and offset are on; when there is none, the channel is dropped. A driver that lists no steps drops no channel for its step. The FT-3185 power values (`LOW`, `LOW2`, `LOW3`, `HIGH`) match the driver's labels by name; a label without a match drops the channel. An FTX-1 channel with another TX frequency is written as a split. The FTX-1 rules are those of jayt: no power keys, no zones, FM and C4FM only.
+
 ## Yaesu FT-3185 and FTX-1: jayt
 
 Needs: a jayt executable.

@@ -287,7 +287,8 @@ def test_the_report_covers_every_radio_and_renderer_without_a_base_path(
     data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     the_fleet = fleet.load(data / "fleet.yaml", data)
-    assert {radio.renderer for radio in the_fleet.radios.values()} == set(fleet.Renderer)
+    assert {radio.renderer for radio in the_fleet.radios.values()} == set(fleet.Renderer) - {fleet.Renderer.CHIRP_IMAGE}
+    # chirp-image is covered by test_chirp_image.py
     for radio in the_fleet.radios.values():
         assert build(data, radio.id) == 0, capsys.readouterr().err
 

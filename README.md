@@ -2,7 +2,7 @@
 
 Builds the CPS files for all of my radios from one channel source: the ÖVSV repeater database (through [memory-channels-processor](https://gitlab.com/oe3lrt/memory-channels-processor)) plus my own channel lists.
 
-The radios are AnyTone (qdmr), Baofeng/Retevis (CHIRP), Yaesu (ADMS, jayt) and Hytera (a private tool). Each radio has a profile in `fleet.yaml` of the data root.
+The radios are AnyTone (qdmr), Baofeng/Retevis (CHIRP), Yaesu (ADMS, jayt, CHIRP) and Hytera (a private tool). Each radio has a profile in `fleet.yaml` of the data root.
 
 - How to use it: [`docs/`](docs/README.md), starting with the [tutorial](docs/tutorial.md)
 - What it does and must do: the goal and the rules in [`SPEC.md`](SPEC.md), the requirements as capabilities in [`openspec/specs/`](openspec/specs/)

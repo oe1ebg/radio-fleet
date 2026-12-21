@@ -70,6 +70,7 @@ This guide adds a second Retevis RT95 that carries the repeaters within 60 km of
 | Baofeng, Retevis (CHIRP) | `chirp` | `power` and `power_levels` in watts |
 | Yaesu FT5D (ADMS-14) | `ft5d` | nothing |
 | Yaesu FT-3185, FTX-1 (jayt) | `jayt` | `base`, `tools.jayt` |
+| Yaesu FT-3185, FTX-1 (CHIRP) | `chirp-image` | `base`, `tools.chirp` |
 | Hytera | `hytera` | `base`, `factory`, `tools.hytera` |
 
 Put only modes in `capability.modes` that the renderer carries. A channel of a mode that is not in `modes` is dropped; a channel that the renderer cannot carry fails the build. See [Build and import per radio family](build-and-import.md).
@@ -139,7 +140,7 @@ power_levels: {Max: 25W, High: 25W, Mid: 10W, Low: 5W, Min: 5W}
 |---|---|---|
 | `qdmr` | watts, or `Max`, `High`, `Mid`, `Low`, `Min` | each level is its own value |
 | `chirp` | watts, such as `5W` or `0.5W`; every channel needs a power | watts pass as they are; a level has no value |
-| `jayt` | `LOW`, `LOW2`, `LOW3`, `HIGH` | `Max`, `High`: `HIGH`; `Low`, `Min`: `LOW`; `Mid`: no value |
+| `jayt`, `chirp-image` | `LOW`, `LOW2`, `LOW3`, `HIGH` | `Max`, `High`: `HIGH`; `Low`, `Min`: `LOW`; `Mid`: no value |
 | `hytera` | watts, or `High`, `Middle`, `Low` | `Max`, `High`: `High`; `Mid`: `Middle`; `Low`, `Min`: `Low` |
 | `ft5d` | none: the FT5D writes no power | |
 

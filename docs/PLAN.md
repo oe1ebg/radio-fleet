@@ -18,7 +18,7 @@ The trigger bindings, the signing identity of the runs and the concurrency are s
 | 2b | R13, G2 | Data root: `--data` and `FLEET_DATA`; a named file that is missing is an error. Move `fleet.yaml`, `sources/` and `snapshots/` to `examples/` with synthetic data only. Tests that read example data use `examples/`. Update the layout in README.md and AGENTS.md. |
 | 3 | R5, R10 | qdmr renderer and `dmrconf verify` gate; `fleet build --radio R`. |
 | 4 | R6, R7 | CHIRP and FT5D renderers. |
-| 5 | R8 | jayt adapter and Yaesu renderer (FT-3185 first). |
+| 5 | R8 | jayt adapter and Yaesu renderer (FT-3185 first); the `chirp-image` renderer builds the same radios through CHIRP. |
 | 6 | R9 | Hytera tool adapter and Hytera renderer. |
 | 7 | R11, R12 | `CHANGES.md`, `fleet publish`, `fleet applied`. |
 | 8a | R4, R5 | Zones and scan lists: a limit that is not given means no limit (today it means 0); scan-list rules and generated qdmr scan lists with limits and drops (#21); generated channels refer to their scan list; hand-made base channels join generated zones and scan lists by name; the qdmr base reader keeps `!default` and `!selected`. |
