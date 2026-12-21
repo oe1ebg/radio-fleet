@@ -156,7 +156,7 @@ class ChirpCli:
                 spec = Path(tmp) / "spec.json"
                 spec.write_text(json.dumps(payload), encoding="utf-8")
                 argv.append(str(spec))
-            argv += [str(file) for file in files]
+            argv += [str(file.absolute()) for file in files]
             try:
                 process = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=tmp)
             except FileNotFoundError:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from typing import Any
 
 from radio_fleet.chirp_tool import Dump, Features, Memory
@@ -246,7 +246,14 @@ def verify(written: Sequence[Memory], dump: Dump, base: Dump, first: int) -> Non
     for name, memory in base.special.items():
         found = dump.special.get(name)
         if found != memory:
-            raise RenderError(f"special memory {name}: differs from the base")
+            detail = "missing"
+            if found is not None:
+                for item in fields(memory):
+                    was, now = getattr(memory, item.name), getattr(found, item.name)
+                    if was != now:
+                        detail = f"{item.name}: written {was!r}, read {now!r}"
+                        break
+            raise RenderError(f"special memory {name}: differs from the base: {detail}")
 
 
 def _compare(expected: Memory, found: Memory | None, name: str) -> None:
