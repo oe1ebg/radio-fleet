@@ -19,7 +19,7 @@ build/              build output and CHANGES.md                    written by fl
 |---|---|
 | `fleet.yaml`, `sources/`, `snapshots/`, `applied.yaml` | yes |
 | qdmr bases | yes |
-| jayt base files (radio images), Hytera `.rcdx` files | never |
+| jayt and CHIRP base files (radio images), Hytera `.rcdx` files | never |
 | `build/` | never |
 
 A file in `sources/` that does not exist reads as empty. A file that `fleet.yaml` names must exist. All YAML files are read strictly: an unknown key or a wrong value is an error with the file and the key path.

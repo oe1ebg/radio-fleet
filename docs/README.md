@@ -12,7 +12,7 @@
 - [Correct an upstream channel with an override](how-to/override.md)
 - [Expand DMR repeaters with a template](how-to/dmr-template.md)
 - [Add a radio profile](how-to/radio-profile.md)
-- [Build and import per radio family](how-to/build-and-import.md): qdmr, CHIRP, ADMS-14, jayt, the Hytera tool
+- [Build and import per radio family](how-to/build-and-import.md): qdmr, CHIRP, ADMS-14, jayt, CHIRP for the FT-3185 and FTX-1, the Hytera tool
 - [Review changes and mark a build applied](how-to/review-and-apply.md)
 
 ## Reference

@@ -97,6 +97,7 @@ A build that passes writes:
 | `build/<radio>/<radio>.yaml` | `qdmr` |
 | `build/<radio>/<radio>.csv` | `chirp`, `ft5d` |
 | `build/<radio>/<radio><suffix of base>` and `build/<radio>/<radio>.jayt.yaml` | `jayt` |
+| `build/<radio>/<radio><suffix of base>` | `chirp-image` |
 | `build/<radio>/<radio>.rcdx` | `hytera` |
 | `build/<radio>/selection.yaml` | every renderer: the build record |
 

@@ -67,7 +67,7 @@ fleet select --radio uv5r-mini
 ## Keep these files out of every repository
 
 - Hytera `.rcdx` files (bases and factory images) and anything decoded from them. They hold secrets.
-- Radio images, such as the jayt base file of an FT-3185.
+- Radio images, such as the jayt or CHIRP base file of an FT-3185 or FTX-1. Give the base as a git-ignored or absolute path.
 - `build/`.
 
 Give the paths of such files in `fleet.yaml` as absolute paths, or as git-ignored paths in the data root. If a radio uses the Hytera renderer, `fleet publish` copies its `.rcdx` file to the `equipment` directory: keep that directory outside every repository too, or ignore `*.rcdx` in it.

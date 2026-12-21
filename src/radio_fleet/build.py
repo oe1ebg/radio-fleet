@@ -12,12 +12,13 @@ import tempfile
 from pathlib import Path
 
 from radio_fleet import record
+from radio_fleet.chirp_tool import Chirp, ChirpError, MemoryRefused
 from radio_fleet.dmrconf import CheckError, Dmrconf
 from radio_fleet.fleet import Renderer
 from radio_fleet.hytera_tool import HyteraTool
 from radio_fleet.jayt import Jayt, JaytError, MissingCommand
 from radio_fleet.mcp import Exporter, McpError
-from radio_fleet.render import chirp, ft5d, hytera, qdmr
+from radio_fleet.render import chirp, chirp_image, ft5d, hytera, qdmr
 from radio_fleet.render import jayt as jayt_render
 from radio_fleet.render.csvcheck import CsvCheckError
 from radio_fleet.selection import Selection
@@ -38,11 +39,12 @@ def build(
     mcp: Exporter,
     jayt: Jayt | None = None,
     hytera_tool: HyteraTool | None = None,
+    chirp_tool: Chirp | None = None,
 ) -> Path:
     """Return the path of the checked file."""
     directory = build_dir / selection.radio.id
     (directory / record.RECORD).unlink(missing_ok=True)
-    output, written = _render(selection, sources, build_dir, dmrconf, mcp, jayt, hytera_tool)
+    output, written = _render(selection, sources, build_dir, dmrconf, mcp, jayt, hytera_tool, chirp_tool)
     record.write_build(written, directory)
     return output
 
@@ -55,6 +57,7 @@ def _render(
     mcp: Exporter,
     jayt: Jayt | None,
     hytera_tool: HyteraTool | None,
+    chirp_tool: Chirp | None,
 ) -> tuple[Path, Selection]:
     """The checked file and the selection it holds."""
     radio = selection.radio
@@ -62,6 +65,10 @@ def _render(
         if jayt is None:
             raise BuildError("the jayt renderer needs tools.jayt (path and commit) in the fleet file")
         return _jayt(selection, build_dir / radio.id, jayt)
+    if radio.renderer is Renderer.CHIRP_IMAGE:
+        if chirp_tool is None:
+            raise BuildError("the chirp-image renderer needs tools.chirp (path and commit) in the fleet file")
+        return _chirp_image(selection, build_dir / radio.id, chirp_tool)
     if radio.renderer is Renderer.HYTERA:
         return _hytera(selection, sources, build_dir, hytera_tool), selection
     output = build_dir / radio.id / f"{radio.id}.{_SUFFIXES[radio.renderer]}"
@@ -138,6 +145,45 @@ def _jayt(selection: Selection, output_dir: Path, jayt: Jayt) -> tuple[Path, Sel
             raise BuildError(str(error)) from None
         output_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(edited, document)
+        shutil.copyfile(candidate, output)
+    return output, rendered.selection
+
+
+def _chirp_image(selection: Selection, output_dir: Path, chirp_tool: Chirp) -> tuple[Path, Selection]:
+    """Replace the memories of the base with the selection, read the written file back, and keep it only when
+    every memory reads back as written. The file is built in a temporary directory; the base is not changed."""
+    radio = selection.radio
+    if radio.base is None:
+        raise BuildError("the chirp-image renderer needs a base (the radio file) in the profile")
+    output = output_dir / f"{radio.id}{radio.base.suffix}"
+    output.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="fleet-build-") as tmp:
+        candidate = Path(tmp) / output.name
+        rendered: chirp_image.Rendered | None = None
+        try:
+            features = chirp_tool.features(radio.base)
+            try:
+                rendered = chirp_image.render(selection, features)
+            except chirp_image.RenderError as error:
+                raise BuildError(f"{radio.base}: {error}") from None
+            chirp_tool.write(radio.base, candidate, rendered.memories)
+            written = chirp_tool.read(candidate)
+            base = chirp_tool.read(radio.base)
+        except MemoryRefused as error:
+            names = (
+                {m.number: c.name for c, m in zip(rendered.channels, rendered.memories, strict=True)}
+                if rendered
+                else {}
+            )
+            name = names.get(error.number, "of no channel")
+            raise BuildError(f"channel {name}: {error}") from None
+        except ChirpError as error:
+            raise BuildError(str(error)) from None
+        try:
+            chirp_image.verify(rendered.memories, written, base, min(m.number for m in written.memories))
+        except chirp_image.RenderError as error:
+            raise BuildError(f"the read-back of the written file failed: {error}") from None
+        output_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(candidate, output)
     return output, rendered.selection
 

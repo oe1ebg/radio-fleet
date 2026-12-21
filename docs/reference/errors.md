@@ -91,12 +91,22 @@ Messages start with `fleet <command>:`. A build error also names the radio: `fle
 | `channel C: RX F MHz or its offset is not on its step S kHz` | The channel's own `step` does not fit its frequency or offset. Correct the `step`, or remove it. |
 | `channel C: memory-channels-processor's FT5D output carries no DCS` | Use CTCSS, or override the channel. |
 | `the CSV check failed: ...` | The CSV does not fit the radio. |
+| `fleet.yaml: tools.chirp.commit: expected a git commit: 7 to 40 hex digits` | Give the commit as a quoted string of lowercase hex digits. |
+| `the chirp-image renderer needs tools.chirp (path and commit) in the fleet file` | Add `tools.chirp`. |
+| `the chirp-image renderer needs a base (the radio file) in the profile` | Set `base`. |
+| `chirp C is not installed: no file P` | `tools.chirp.path` names no file. |
+| `chirp C F failed:` and the output | The CHIRP call F (`features`, `write` or `read`) failed: no driver opens the file, CHIRP cannot be imported, or the exit status is not 0. |
+| `chirp C F gave unexpected data: ...` | The script's result was not the expected data. Check the CHIRP install. |
+| `the chirp-image renderer writes FT-3185 and FTX-1 files, not those of model 'X'` | The driver's model of the base is neither an FT-3185 nor an FTX-1. |
+| `channel N: chirp C refused memory M: ...` | The CHIRP driver refused a memory that its features allow. Change the channel. |
+| `the read-back of the written file failed: memory M (N): F: written W, read R` | CHIRP read the file back with another value. The build fails and leaves no output. |
 | `the jayt renderer needs tools.jayt (path and commit) in the fleet file` | Add `tools.jayt`. |
 | `the jayt renderer needs a base (the radio file) in the profile` | Set `base`. |
 | `jayt C is not installed: no file P` | `tools.jayt.path` names no file. |
 | ``jayt C lacks `jayt import` as called:`` and jayt's output | This jayt has no such command. The build writes only the document, `build/R/R.jayt.yaml`. |
 | `the jayt renderer writes FT-3185 and FTX-1 channels, not those of radio 'X'` | The base is neither an FT-3185 nor an FTX-1 file. |
 | `the FTX-1 memory channel has no transmit power; remove K from fleet.yaml: radios.R` | Remove the named power keys from the FTX-1 profile. |
+| `CHIRP's M driver does not carry X` (a drop reason) | The driver does not list the mode, tone, power, name, step, skip or frequency X, or has no memory left. The channel is dropped. |
 | `the FTX-1 base holds no FM or C4FM channel: ...` | Store an FM or C4FM channel in the radio and export the base again; its settings fill the keys radio-fleet does not write. |
 | `the hytera renderer needs a base and a factory in the profile` | Set both. |
 | `the hytera renderer needs tools.hytera (export and import commands) in the fleet file` | Add `tools.hytera`. |

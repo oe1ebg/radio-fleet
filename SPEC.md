@@ -11,7 +11,7 @@ One build turns the upstream repeater lists and the owner's own channel lists in
 | AnyTone D878UV II Plus, D168UV | qdmr YAML | `dmrconf verify` (qdmr 0.15) |
 | Baofeng UV-5R mini, UV-9R Pro, Retevis RT95 | CHIRP CSV | CHIRP (manual import) |
 | Yaesu FT5D | ADMS-14 CSV | ADMS (manual import) |
-| Yaesu FT-3185, FTX-1 | radio file | `jayt` (owner's project, in development) |
+| Yaesu FT-3185, FTX-1 | radio file | `jayt` (owner's project, in development) or CHIRP (`chirp-image`), chosen in the profile |
 | Hytera HP785, HM785 | `.rcdx` | the owner's Hytera tool (private) for now; later a jayt-like Hytera product |
 
 ## Requirements
@@ -27,7 +27,7 @@ The requirements are OpenSpec capabilities in [`openspec/specs/`](openspec/specs
 | R5 | qdmr renderer | [`render-qdmr`](openspec/specs/render-qdmr/spec.md) |
 | R6 | CHIRP renderer | [`render-chirp`](openspec/specs/render-chirp/spec.md) |
 | R7 | Yaesu FT5D renderer | [`render-ft5d`](openspec/specs/render-ft5d/spec.md) |
-| R8 | Yaesu FT-3185 / FTX-1 through jayt | [`render-jayt`](openspec/specs/render-jayt/spec.md) |
+| R8 | Yaesu FT-3185 / FTX-1 through jayt or CHIRP | [`render-jayt`](openspec/specs/render-jayt/spec.md) |
 | R9 | Hytera through the Hytera tool | [`render-hytera`](openspec/specs/render-hytera/spec.md) |
 | R10 | Verify gate | [`verify-gate`](openspec/specs/verify-gate/spec.md) |
 | R11 | Change report | [`change-report`](openspec/specs/change-report/spec.md) |
