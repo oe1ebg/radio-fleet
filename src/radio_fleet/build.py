@@ -175,8 +175,11 @@ def _chirp_image(selection: Selection, output_dir: Path, chirp_tool: Chirp) -> t
                 if rendered
                 else {}
             )
-            name = names.get(error.number, "of no channel")
-            raise BuildError(f"channel {name}: {error}") from None
+            if error.number not in names:
+                raise BuildError(
+                    f"{error.tool} refused to clear the unused memory {error.number}: {error.message}"
+                ) from None
+            raise BuildError(f"channel {names[error.number]}: {error}") from None
         except ChirpError as error:
             raise BuildError(str(error)) from None
         try:

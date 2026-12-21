@@ -58,16 +58,18 @@ class FakeChirp:
         model: str = "FT-3185",
         features: dict[str, Any] | None = None,
         tamper: dict[str, Any] | None = None,
+        tamper_name: str = "",
         refuse: int | None = None,
         fail: str = "",
-        special_changed: bool = False,
+        special: dict[str, Any] | None = None,
     ) -> None:
         self.model = model
         self.features_values = features or (FTX1_FEATURES if model.startswith("FTX") else FT3185_FEATURES)
         self.tamper = tamper or {}
+        self.tamper_name = tamper_name
         self.refuse = refuse
         self.fail = fail
-        self.special_changed = special_changed
+        self.special = special or {}
         self.calls: list[tuple[str, ...]] = []
         self.written: list[Memory] = []
         self.base: Path | None = None
@@ -92,10 +94,10 @@ class FakeChirp:
         stored = {memory.number: memory for memory in self.written}
         memories = tuple(stored.get(number, Memory(number, empty=True)) for number in range(low, high + 1))
         if self.tamper:
-            memories = (replace(memories[0], **self.tamper), *memories[1:])
+            index = next(i for i, m in enumerate(memories) if self.tamper_name in ("", m.name))
+            memories = (*memories[:index], replace(memories[index], **self.tamper), *memories[index + 1 :])
         special = dict(BASE_SPECIAL)
-        if self.special_changed:
-            special["home"] = replace(special["home"], freq=1)
+        special["home"] = replace(special["home"], **self.special)
         return Dump(self.model, memories, special)
 
     def _call(self, command: str, *args: str) -> None:
@@ -342,7 +344,6 @@ def test_a_difference_on_read_back_fails_the_build_and_removes_the_output(
 
 
 def test_the_read_back_finds_a_missing_a_stale_and_a_changed_special_memory(data: Path) -> None:
-    chirp = FakeChirp()
     memories = (Memory(1, "A", 145_500_000),)
     stale = Dump("FT-3185", (Memory(1, "A", 145_500_000), Memory(2, "OLD", 145_000_000)), BASE_SPECIAL)
     base = Dump("FT-3185", (), BASE_SPECIAL)
@@ -352,18 +353,93 @@ def test_the_read_back_finds_a_missing_a_stale_and_a_changed_special_memory(data
         chirp_image.verify(memories, Dump("FT-3185", (), BASE_SPECIAL), base, 1)
     with pytest.raises(chirp_image.RenderError, match="special memory home: differs from the base"):
         chirp_image.verify(memories, Dump("FT-3185", memories, {}), base, 1)
-    assert build(data, "ft3185", replace_special(chirp)) == 1
 
 
-def replace_special(chirp: FakeChirp) -> FakeChirp:
-    chirp.special_changed = True
-    return chirp
+OWN_CHANNELS = """\
+  - {name: Power, rx: 145.525, mode: FM, power: High, skip: true}
+  - {name: Plus, rx: 145.525, tx: 145.625, mode: FM}
+  - {name: CrossA, rx: 145.525, mode: FM, tone_tx: {ctcss: 88.5}, tone_rx: {dcs: 25}}
+  - {name: CrossB, rx: 145.525, mode: FM, tone_tx: {dcs: 25}, tone_rx: {ctcss: 88.5}}
+"""
+
+
+@pytest.mark.parametrize(
+    ("radio", "name", "change", "detail"),
+    [
+        ("ft3185", "2m Cal", {"name": "2m Ca"}, "name: written '2m Cal', read '2m Ca'"),
+        ("ft3185", "2m Cal", {"mode": "NFM"}, "mode: written 'FM', read 'NFM'"),
+        ("ft3185", "2m Cal", {"tmode": "Tone"}, "tmode: written '', read 'Tone'"),
+        ("ft3185", "XX3DD", {"rtone": 67.0}, "rtone: written 123.0, read 67.0"),
+        ("ft3185", "XX1AA", {"ctone": 67.0}, "ctone: written 88.5, read 67.0"),
+        ("ft3185", "XX1CC", {"dtcs": 26}, "dtcs: written 23, read 26"),
+        ("ft3185", "XX1CC", {"dtcs_polarity": "NR"}, "dtcs_polarity: written 'NN', read 'NR'"),
+        ("ft3185", "CrossA", {"cross_mode": "DTCS->DTCS"}, "cross_mode: written 'Tone->DTCS', read 'DTCS->DTCS'"),
+        ("ft3185", "CrossA", {"rtone": 67.0}, "rtone: written 88.5, read 67.0"),
+        ("ft3185", "CrossA", {"rx_dtcs": 26}, "rx_dtcs: written 25, read 26"),
+        ("ft3185", "CrossA", {"dtcs_polarity": "NR"}, "dtcs_polarity: written 'NN', read 'NR'"),
+        ("ft3185", "CrossB", {"dtcs": 26}, "dtcs: written 25, read 26"),
+        ("ft3185", "CrossB", {"ctone": 67.0}, "ctone: written 88.5, read 67.0"),
+        ("ft3185", "Power", {"skip": ""}, "skip: written 'S', read ''"),
+        ("ft3185", "2m Cal", {"skip": "S"}, "skip: written '', read 'S'"),
+        ("ft3185", "Power", {"power": "Low1"}, "power: written 'High', read 'Low1'"),
+        ("ft3185", "2m Cal", {"tuning_step": 5.0}, "tuning step: written 12.5, read 5.0"),
+        ("ft3185", "Plus", {"duplex": "-"}, "duplex: written '+', read '-'"),
+        ("ft3185", "Plus", {"duplex": "split", "offset": 145_625_000}, "duplex: written '+', read 'split'"),
+        ("ft3185", "Plus", {"offset": 600_000}, "offset: written 100000, read 600000"),
+        ("ft3185", "2m Cal", {"duplex": "off"}, "duplex: written '', read 'off'"),
+        ("ftx1", "XX1AA 2m", {"offset": 145_100_000}, "tx freq: written 145000000, read 145100000"),
+        ("ftx1", "XX1AA 2m", {"duplex": "-", "offset": 600_000}, "duplex: written 'split', read '-'"),
+    ],
+)
+def test_the_read_back_names_the_memory_and_the_one_field_that_differs(
+    data: Path, radio: str, name: str, change: dict[str, Any], detail: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with (data / "sources" / "own" / "simplex.yaml").open("a") as stream:
+        stream.write(OWN_CHANNELS)
+    model = "FTX-1" if radio == "ftx1" else "FT-3185"
+    chirp = FakeChirp(model, tamper=change, tamper_name=name)
+    assert build(data, radio, chirp) == 1
+    number = next(memory.number for memory in chirp.written if memory.name == name)
+    assert capsys.readouterr().err == (
+        f"fleet build: {radio}: the read-back of the written file failed: memory {number} ({name}): {detail}\n"
+    )
+    assert not list((data / "build" / radio).glob("*"))
+
+
+def test_the_offset_of_a_simplex_memory_is_not_compared(data: Path) -> None:
+    assert build(data, "ft3185", FakeChirp(tamper={"offset": 600_000}, tamper_name="2m Cal")) == 0
+
+
+@pytest.mark.parametrize(
+    ("change", "detail"),
+    [
+        ({"freq": 145_025_000}, "freq: written 145000000, read 145025000"),
+        ({"power": "Low1"}, "power: written None, read 'Low1'"),
+    ],
+)
+def test_a_special_memory_that_differs_in_one_field_fails_the_build(
+    data: Path, change: dict[str, Any], detail: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert build(data, "ft3185", FakeChirp(special=change)) == 1
+    assert capsys.readouterr().err == (
+        "fleet build: ft3185: the read-back of the written file failed: "
+        f"special memory home: differs from the base: {detail}\n"
+    )
 
 
 def test_the_driver_refusing_a_memory_names_the_channel(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert build(data, "ft3185", FakeChirp(refuse=2)) == 1
     assert capsys.readouterr().err == (
         "fleet build: ft3185: channel 70cm C: chirp 0000000 refused memory 2: frequency out of range\n"
+    )
+
+
+def test_the_driver_refusing_to_clear_an_unused_memory_names_no_channel(
+    data: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert build(data, "ft3185", FakeChirp(refuse=6)) == 1
+    assert capsys.readouterr().err == (
+        "fleet build: ft3185: chirp 0000000 refused to clear the unused memory 6: frequency out of range\n"
     )
 
 
@@ -450,6 +526,34 @@ def test_power_label_step_and_skip() -> None:
     labels = FT3185_FEATURES | {"valid_power_levels": ["Hi"]}
     drops = render("ft3185", base, labels).selection.drops
     assert [drop.reason for drop in drops] == ["CHIRP's FT-3185 driver does not carry the power LOW2"]
+
+
+def test_a_channel_on_no_listed_step_is_dropped() -> None:
+    base = Channel("Off", 145_501_000, 145_501_000, Mode.FM)
+    reason = "CHIRP's FT-3185 driver does not carry a tuning step that fits "
+    assert [drop.reason for drop in render("ft3185", base).selection.drops] == [reason + "145.501000 MHz"]
+    shifted = replace(base, rx_hz=145_600_000, tx_hz=145_001_000)
+    assert [drop.reason for drop in render("ft3185", shifted).selection.drops] == [
+        reason + "145.600000 MHz and the TX frequency 145.001000 MHz"
+    ]
+
+
+def test_a_listed_step_outside_the_preferred_ones_is_used_when_only_it_fits() -> None:
+    base = Channel("Any", 145_501_000, 145_501_000, Mode.FM)
+    assert one(base, features=FT3185_FEATURES | {"valid_tuning_steps": [0.5, 1.0, 5.0]}).tuning_step == 1.0
+    on_grid = replace(base, rx_hz=145_500_000, tx_hz=145_500_000)
+    assert one(on_grid, features=FT3185_FEATURES | {"valid_tuning_steps": [10.0, 25.0]}).tuning_step == 25.0
+
+
+@pytest.mark.parametrize(
+    "no_steps", [{"has_tuning_step": False}, {"valid_tuning_steps": []}, {"valid_tuning_steps": None}]
+)
+@pytest.mark.parametrize("step_hz", [None, 25_000])
+def test_a_driver_without_tuning_steps_drops_no_channel_for_its_step(
+    no_steps: dict[str, Any], step_hz: int | None
+) -> None:
+    channel = Channel("Off", 145_501_000, 145_501_000, Mode.FM, step_hz=step_hz)
+    assert one(channel, features=FT3185_FEATURES | no_steps).tuning_step is None
 
 
 @pytest.mark.parametrize(

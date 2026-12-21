@@ -223,7 +223,7 @@ Tests: tests/test_chirp_image.py
 
 #### Scenario: Power, step and skip
 - **WHEN** an FT-3185 channel has the power HIGH, a step or `skip: true`
-- **THEN** the power is the driver's matching label, the step is the channel's own or the coarsest of 12.5, 6.25, 5 and 2.5 kHz on which the frequency and the offset lie, and the skip is `S`
+- **THEN** the power is the driver's matching label, the step is the channel's own or the coarsest listed one of 12.5, 6.25, 5 and 2.5 kHz on which the frequency and the offset lie, else the coarsest other listed step on which they lie, and the skip is `S`
 
 ### Requirement: R8.20 The driver's features decide the drops
 The program SHALL drop a channel that the driver's features cannot carry, with a reason that names CHIRP and what is not carried, decided from the features that the driver reports.
@@ -234,9 +234,21 @@ Tests: tests/test_chirp_image.py
 - **WHEN** a mode, tone, power label, name, character, step, skip or frequency is not listed by the driver, or the channel is beyond the driver's memories
 - **THEN** the channel is not in the output and not in the channel record, and the drop with its reason is in the build record and in `build/CHANGES.md`
 
+#### Scenario: No step fits
+- **WHEN** the driver lists tuning steps, a channel sets no step, and its frequency and offset lie on none of the listed steps
+- **THEN** the channel is dropped with a reason that names CHIRP, the tuning step and the frequency
+
+#### Scenario: No steps listed
+- **WHEN** the driver has or lists no tuning steps
+- **THEN** no channel is dropped for its step, and the step is left as the driver has it
+
 #### Scenario: Refused by the driver
 - **WHEN** the driver refuses a memory that the features allow
 - **THEN** the build fails and names the radio, the channel and the driver's message
+
+#### Scenario: Unused memory not cleared
+- **WHEN** the driver refuses to clear a memory that no channel uses
+- **THEN** the build fails and names the radio, the number of the unused memory and the driver's message
 
 ### Requirement: R8.21 The FTX-1 rules hold with CHIRP
 The program SHALL apply the FTX-1 rules of R8.3, R8.4, R8.10 and R8.11 to a chirp-image build with the same reason texts.

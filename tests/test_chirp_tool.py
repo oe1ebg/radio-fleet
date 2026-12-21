@@ -207,6 +207,15 @@ def test_write_replaces_the_memories_of_a_copy_and_read_gives_them_back(
     assert tool.read(base).memories[2].name == "OLD"
 
 
+def test_relative_paths_are_read_from_the_current_directory(
+    tool: ChirpCli, base: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(base.parent)
+    assert tool.features(Path(base.name)).model == "FT-3185"
+    tool.write(Path(base.name), Path("out.img"), [Memory(1, "A", 145_500_000)])
+    assert tool.read(Path("out.img")).memories[0].name == "A"
+
+
 def test_the_driver_refusing_a_memory_is_reported_with_its_number(tool: ChirpCli, base: Path, tmp_path: Path) -> None:
     with pytest.raises(MemoryRefused, match="chirp abc1234 refused memory 2: Frequency 999 is not valid") as refused:
         tool.write(base, tmp_path / "out.img", [Memory(1, "A", 145_500_000), Memory(2, "B", 999)])

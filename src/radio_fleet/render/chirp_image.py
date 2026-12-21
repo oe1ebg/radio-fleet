@@ -26,7 +26,7 @@ _POWER_LABELS = {
     "LOW3": ("low3", "l3"),
 }
 _STEPS_KHZ = (12.5, 6.25, 5.0, 2.5)
-"""The steps a channel gets when it sets none, the coarsest first."""
+"""The steps a channel gets when it sets none, the coarsest first; then any other step the driver lists."""
 CHIRP = "CHIRP"
 
 
@@ -204,19 +204,21 @@ def _power(channel: Channel, values: Mapping[str, Any]) -> str | None:
 
 
 def _step(channel: Channel, shift: int, values: Mapping[str, Any]) -> float | None:
-    if not values.get("has_tuning_step"):
-        return None
     listed = [float(step) for step in values.get("valid_tuning_steps") or ()]
+    if not values.get("has_tuning_step") or not listed:
+        return None
     if channel.step_hz is not None:
         step = channel.step_hz / 1000
         if step not in listed:
             raise _Unfit(f"the step {step:g} kHz")
         return step
-    for step in _STEPS_KHZ:
+    preferred = [step for step in _STEPS_KHZ if step in listed]
+    for step in (*preferred, *sorted(set(listed) - set(preferred), reverse=True)):
         hz = round(step * 1000)
-        if step in listed and channel.rx_hz % hz == 0 and shift % hz == 0:
+        if channel.rx_hz % hz == 0 and shift % hz == 0:
             return step
-    return None
+    sent = f" and the TX frequency {channel.tx_hz / 1_000_000:.6f} MHz" if shift else ""
+    raise _Unfit(f"a tuning step that fits {channel.rx_hz / 1_000_000:.6f} MHz{sent}")
 
 
 def _tone_fields(memory: Memory) -> tuple[str, ...]:
@@ -263,12 +265,16 @@ def _compare(expected: Memory, found: Memory | None, name: str) -> None:
     checks: list[tuple[str, object, object]] = [
         ("name", expected.name.rstrip(), found.name.rstrip()),
         ("freq", expected.freq, found.freq),
-        ("tx freq", expected.tx_freq, found.tx_freq),
+        ("duplex", expected.duplex, found.duplex),
         ("mode", expected.mode, found.mode),
         ("tmode", expected.tmode, found.tmode),
         *((key, getattr(expected, key), getattr(found, key)) for key in _tone_fields(expected)),
         ("skip", expected.skip, found.skip),
     ]
+    if expected.duplex == "split":
+        checks.append(("tx freq", expected.tx_freq, found.tx_freq))
+    elif expected.duplex:
+        checks.append(("offset", expected.offset, found.offset))
     if expected.power is not None:
         checks.append(("power", expected.power, found.power))
     if expected.tuning_step is not None:

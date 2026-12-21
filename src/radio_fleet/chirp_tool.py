@@ -27,6 +27,7 @@ class MemoryRefused(ChirpError):
 
     def __init__(self, tool: str, number: int, message: str) -> None:
         super().__init__(f"{tool} refused memory {number}: {message}")
+        self.tool = tool
         self.number = number
         self.message = message
 
