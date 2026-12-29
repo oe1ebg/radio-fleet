@@ -3,6 +3,6 @@
   "private": true,
   "description": "Development tools for the specifications of radio-fleet. Not part of the fleet package.",
   "devDependencies": {
-    "@fission-ai/openspec": "2.4.1"
+    "@fission-ai/openspec": "2.4.2"
   }
 }

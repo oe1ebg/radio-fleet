@@ -218,11 +218,11 @@ def test_the_config_has_the_context_and_the_rules_for_specs() -> None:
 def test_the_pinned_tool_is_a_private_dev_dependency_with_an_exact_version() -> None:
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     assert package["private"] is True
-    assert package["devDependencies"] == {"@fission-ai/openspec": "2.4.1"}
+    assert package["devDependencies"] == {"@fission-ai/openspec": "2.4.2"}
     assert "dependencies" not in package
     lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     pinned = lock["packages"]["node_modules/@fission-ai/openspec"]
-    assert pinned["version"] == "2.4.1"
+    assert pinned["version"] == "2.4.2"
     assert pinned["integrity"].startswith("sha")
     for path, entry in lock["packages"].items():
         if path:
